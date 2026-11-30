@@ -1,0 +1,125 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arcade Attic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a home-built arcade, playful but tidy
+   IDEA a shelf of game cartridges in a lamp-lit attic; each game is a cartridge you pull off the shelf
+   PICTURE the featured cartridge with its label drawn live by the game's own sprite renderer
+   COLOUR deep indigo night ground, warm amber lead, mint support, beacon cyan accent
+   TYPE Press Start 2P for titles and labels, Chakra Petch for reading text
+   LAYOUT laptop: cartridge left, details right, shelf plank under both; phone: title, cartridge, details stacked */
+:root{color-scheme:dark;--bg:#15122a;--bg2:#1d1936;--panel:#241f44;--edge:#3a3466;--ink:#f4efe6;--dim:#b9b2d6;--amber:#f2a516;--mint:#3fbf6a;--sky:#5ae0ff;--wood:#6b3f22;--wood2:#8a5530}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--sky)}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.top{background:radial-gradient(120% 140% at 80% -20%,#3a2a6e 0%,var(--bg) 60%);border-bottom:2px solid var(--edge)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font:clamp(20px,3.4vw,34px)/1.15 "Press Start 2P",monospace;margin:0;color:var(--amber);text-shadow:3px 3px 0 #7a2a14;letter-spacing:-.02em;text-decoration:none}
+.logo span{color:var(--ink);text-shadow:3px 3px 0 #0b0a16}
+.tag{color:var(--dim);margin:.6em 0 0;max-width:58ch}
+.count{font:12px "Press Start 2P",monospace;color:var(--dim);background:var(--bg2);border:2px solid var(--edge);border-radius:10px;padding:10px 12px;white-space:nowrap}
+.count b{color:var(--mint);font-weight:400}
+.shelf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:end}
+.cart{position:relative;background:linear-gradient(#5b5770,#3e3b52);border-radius:14px 14px 6px 6px;padding:34px 22px 26px;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -6px 0 rgba(0,0,0,.25);clip-path:polygon(0 0,100% 0,100% 88%,94% 100%,6% 100%,0 88%)}
+.cart::before{content:"";position:absolute;left:22px;right:22px;top:10px;height:14px;background:repeating-linear-gradient(90deg,#2e2b3e 0 6px,transparent 6px 12px);border-radius:3px;opacity:.7}
+.label{background:#f4efe6;border-radius:8px;padding:10px;color:#15122a;box-shadow:inset 0 0 0 3px #d8cfbf}
+.label canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:4px;background:#121419}
+.label h2{font:clamp(15px,2.2vw,20px)/1.25 "Press Start 2P",monospace;margin:12px 4px 4px;color:#7a2a14}
+.label p{margin:0 4px;font-weight:500;font-size:14px;color:#4a4060}
+.plank{height:22px;margin-top:-4px;background:linear-gradient(var(--wood2),var(--wood));border-radius:4px;box-shadow:0 10px 0 #0b0a16;grid-column:1/-1}
+.info h3{font:clamp(22px,3vw,34px)/1.2 "Press Start 2P",monospace;margin:0 0 .5em;letter-spacing:-.02em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1em;padding:0;list-style:none}
+.chips li{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--dim);white-space:nowrap}
+.info p{margin:0 0 1em;max-width:60ch;font-size:17px}
+.feat{margin:0 0 1.4em;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.feat li{padding-left:22px;position:relative;color:var(--ink)}
+.feat li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;background:var(--mint);box-shadow:2px 2px 0 #1d6e3a}
+.play{display:inline-flex;align-items:center;gap:12px;font:15px "Press Start 2P",monospace;text-decoration:none;background:var(--amber);color:#1b1206;border:2px solid #0b0a16;border-radius:12px;padding:16px 22px;box-shadow:0 5px 0 #7a4a06;min-height:48px}
+.play:hover{filter:brightness(1.08)}.play:active{transform:translateY(4px);box-shadow:0 1px 0 #7a4a06}
+.play:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.how h4{font:13px/1.4 "Press Start 2P",monospace;color:var(--amber);margin:0 0 .6em}
+.how p{margin:0;color:var(--dim)}
+footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
+.gamebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.back{font:12px "Press Start 2P",monospace;color:var(--ink);text-decoration:none;background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:12px 14px;min-height:44px;display:inline-flex;align-items:center}
+.back:hover{border-color:var(--amber)}
+.gamebar h2{font:clamp(16px,2.6vw,24px) "Press Start 2P",monospace;margin:0;color:var(--amber)}
+#game{padding-top:16px}
+@media (max-width:760px){.shelf{grid-template-columns:minmax(0,1fr)}.cart{max-width:420px;width:100%;margin-inline:auto}.plank{display:none}.feat{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}.count{display:none}}
+@media (prefers-reduced-motion:reduce){.play,.back{transition:none}}
+</style>
+
+<div id="shelfView">
+  <header class="band top"><div class="wrap">
+    <div class="bar">
+      <div><h1 class="logo"><a class="logo" href="#">ARCADE <span>ATTIC</span></a></h1>
+      <p class="tag">Homemade 8-bit games you can play right in the browser. Every sprite, stage and sound here is drawn and composed for this shelf.</p></div>
+      <div class="count"><b id="gameCount">1</b> cartridge on the shelf</div>
+    </div>
+  </div></header>
+
+  <main class="band"><div class="wrap">
+    <div id="shelf"></div>
+  </div></main>
+
+  <section class="band" style="border-top:2px solid var(--edge)"><div class="wrap how">
+    <div><h4>Pick a cartridge</h4><p>Each game sits on the shelf with its label art drawn live by the game's own renderer.</p></div>
+    <div><h4>Play anywhere</h4><p>Keyboard on a laptop, on-screen pad on a phone. Two players can share one keyboard.</p></div>
+    <div><h4>More coming</h4><p>New games plug into the same shelf, so the collection grows one cartridge at a time.</p></div>
+  </div></section>
+
+  <footer class="band"><div class="wrap">Arcade Attic · draft build. All games are original works made in the spirit of classic 8-bit genres.</div></footer>
+</div>
+
+<div id="gameView" hidden>
+  <div class="band" id="game"><div class="wrap">
+    <div class="gamebar"><a class="back" href="#">◀ Shelf</a><h2 id="gameTitle"></h2></div>
+    <div id="gameHost"></div>
+  </div></div>
+</div>
+
+<script src="games/iron-outpost.js"></script>
+<script>
+{
+  const A = window.ArcadeAttic || { games: [] };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const shelf = document.getElementById('shelf');
+  document.getElementById('gameCount').textContent = String(A.games.length);
+  shelf.innerHTML = A.games.map(g => `
+    <article class="shelf">
+      <div class="cart"><div class="label"><canvas data-cover="${esc(g.id)}" width="208" height="208" aria-label="${esc(g.title)} label art"></canvas>
+        <h2>${esc(g.title)}</h2><p>${esc(g.genre)} · ${esc(g.players)}</p></div></div>
+      <div class="info">
+        <h3>${esc(g.title)}</h3>
+        <ul class="chips"><li>${esc(g.genre)}</li><li>${esc(g.players)}</li><li>${esc(g.stages)} stages</li><li>Keyboard + touch</li></ul>
+        <p>${esc(g.blurb)}</p>
+        <ul class="feat">${g.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+        <a class="play" href="#${esc(g.id)}">▶ Play now</a>
+      </div>
+      <div class="plank"></div>
+    </article>`).join('');
+  A.games.forEach(g => { const c = shelf.querySelector(`[data-cover="${g.id}"]`); try { g.cover(c); } catch (e) { console.error(e); } });
+
+  let current = null;
+  const shelfView = document.getElementById('shelfView'), gameView = document.getElementById('gameView'), host = document.getElementById('gameHost');
+  function route() {
+    const id = location.hash.slice(1), game = A.games.find(g => g.id === id);
+    if (current && (!game || current.id !== id)) { current.inst.destroy(); current = null; }
+    shelfView.hidden = !!game; gameView.hidden = !game;
+    if (game && !current) {
+      document.getElementById('gameTitle').textContent = game.title;
+      current = { id, inst: game.mount(host) };
+      window.scrollTo(0, 0);
+    }
+  }
+  window.addEventListener('hashchange', route);
+  route();
+}
+</script>
