@@ -359,6 +359,15 @@ function Sound() {
   api.pick = () => seq([523, 784, 1047], .06, 'square', .05);
   api.win = () => seq([523, 659, 784, 1047, 0, 880, 1047, 1319, 0, 1319, 1568], .1, 'square', .05);
   api.lose = () => seq([523, 466, 392, 349, 294, 262], .18, 'triangle', .09);
+  api.ctx = () => (ac && !api.muted ? ac : null);
+  // scheduled voices for the music (absolute audio-clock times)
+  api.at = (t, f, dur, type, vol, slide) => { if (!ac || api.muted) return; tone(f, dur, type, vol, slide, Math.max(0, t - ac.currentTime)); };
+  api.drum = (t, kind) => {
+    if (!ac || api.muted) return; const w = Math.max(0, t - ac.currentTime);
+    if (kind === 'kick') tone(110, .09, 'sine', .14, -70, w);
+    else if (kind === 'snare') noise(.07, .07, 3000, 900, w);
+    else noise(.025, .025, 7000, 4000, w);
+  };
   api.close = () => { try { ac && ac.close(); } catch (e) {} ac = null; };
   return api;
 }
@@ -611,7 +620,7 @@ function mount(host, opts) {
         <div class="sc-meter"><span data-k="kb">–</span><div class="sc-bar" data-k="bb"><i data-k="mb"></i></div></div>
         <div class="sc-status" data-k="msg"></div></div>
       <div><h3>Cups won</h3><div class="sc-status" data-k="cups">0</div></div>
-      <div class="sc-row wide"><button class="sc-btn ghost" data-a="pause">Pause</button><button class="sc-btn ghost" data-a="mute">Sound on</button></div>
+      <div class="sc-row wide"><button class="sc-btn ghost" data-a="pause">Pause</button><button class="sc-btn ghost" data-a="mute">Sound on</button><button class="sc-btn ghost" data-a="music">Music on</button></div>
     </aside>
     <div class="sc-pad">
       <div class="sc-stick" aria-label="Move"><i></i></div>
@@ -650,6 +659,7 @@ function mount(host, opts) {
       else if (mode === 'select' && e.code === 'Escape') { e.preventDefault(); if (pick.who) { pick.who = 0; pick.chosen[0] = -1; drawSelect(); } else toTitle(); }
       return;
     }
+    if (down && e.code === 'KeyM' && !e.repeat) { e.preventDefault(); snd.wake(); setMusic(!mOn); return; }
     if (mode === 'select' && down) { selectKey(e); return; }
     if (down && !e.repeat && mode === 'title') {
       if (e.code === 'Digit1' || e.code === 'Enter') { e.preventDefault(); beginSelect(false); return; }
@@ -686,6 +696,50 @@ function mount(host, opts) {
   host.querySelector('[data-a="pause"]').addEventListener('click', () => { if (mode === 'play') togglePause(); });
   const muteBtn = host.querySelector('[data-a="mute"]');
   muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; muteBtn.textContent = snd.muted ? 'Sound off' : 'Sound on'; });
+
+  /* background music: a goofy oom-pah march, generated note by note */
+  const NOTE = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 440 * Math.pow(2, ({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12); };
+  const tune = str => str.trim().split(/\s+/);
+  const MEL = tune(`
+    G4 . C5 . E5 . C5 . G4 . C5 E5 G5 - . .   A5 . G5 . F5 . E5 . D5 . . . G4 . . .
+    G4 . B4 . D5 . B4 . G4 . B4 D5 F5 - . .   E5 . D5 . C5 . B4 . C5 - - - . . . .
+    E5 E5 . E5 . C5 E5 . G5 - . . G4 - . .    C5 . . G4 . . E4 . . A4 . B4 . A#4 A4 .
+    G4 E5 G5 A5 . F5 G5 . E5 . C5 D5 B4 . . . C5 . G4 . E4 . G4 . C5 . . . C6 . . .`);
+  const CHORDS = ['C', 'F', 'G', 'C', 'C', 'F', 'G', 'C'];
+  const ROOT = { C: ['C3', 'G2'], F: ['F2', 'C3'], G: ['G2', 'D3'] };
+  const STAB = { C: ['E4', 'G4'], F: ['F4', 'A4'], G: ['D4', 'B4'] };
+  let mOn = true, mTempo = 0, mStep = 0, mNext = 0, mHold = 0, mTimer = 0;
+  try { mOn = localStorage.getItem('scrambleCupMusic') !== 'off'; } catch (e) {}
+  snd.musicTick = () => {
+    const ac = snd.ctx(); if (!ac || !mTempo || !mOn || snd.muted) { if (ac) mNext = ac.currentTime + .05; return; }
+    const sp = 60 / mTempo / 4;
+    if (mNext < ac.currentTime) mNext = Math.max(ac.currentTime + .05, mHold);
+    while (mNext < ac.currentTime + .15) {
+      const i = mStep % 128, bar = i >> 4, s16 = i & 15, pass = Math.floor(mStep / 128) % 2, t = mNext, ch = CHORDS[bar];
+      const n = MEL[i];
+      if (n !== '.' && n !== '-') {
+        let len = 1; while (MEL[(i + len) % 128] === '-') len++;
+        const f = NOTE(n);
+        snd.at(t, f * 1.04, sp * len * .8, pass ? 'triangle' : 'square', pass ? .05 : .028, -f * .04);   // little scoop up into each note, kazoo style
+      }
+      if (s16 % 8 === 0) snd.at(t, NOTE(ROOT[ch][s16 ? 1 : 0]), sp * 1.6, 'triangle', .11, 0);          // oom
+      if (s16 % 8 === 4) STAB[ch].forEach(x => snd.at(t, NOTE(x), sp * .5, 'square', .014, 0));        // pah
+      if (s16 % 8 === 0) snd.drum(t, 'kick'); else if (s16 % 8 === 4) snd.drum(t, 'snare'); else if (s16 % 2 === 0) snd.drum(t, 'hat');
+      if (i === 124) snd.at(t, 500, sp * 4, 'sine', .05, 900);                                         // slide whistle at the loop end
+      mStep++; mNext += sp;
+    }
+  };
+  function music(tempo, delay) {
+    const ac = snd.ctx();
+    if (tempo !== mTempo) { mTempo = tempo; mStep = 0; }
+    mHold = ac ? ac.currentTime + (delay || 0) : 0; mNext = mHold;
+  }
+  function musicHold(sec) { const ac = snd.ctx(); if (ac) { mHold = ac.currentTime + sec; mNext = mHold; } }
+  mTimer = setInterval(snd.musicTick, 30);
+  const musicBtn = host.querySelector('[data-a="music"]');
+  function setMusic(on) { mOn = on; musicBtn.textContent = on ? 'Music on' : 'Music off'; musicBtn.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('scrambleCupMusic', on ? 'on' : 'off'); } catch (e) {} }
+  setMusic(mOn);
+  musicBtn.addEventListener('click', () => { snd.wake(); setMusic(!mOn); });
   ov.addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; snd.wake();
     const go = b.dataset.go;
@@ -710,10 +764,10 @@ function mount(host, opts) {
   /* overlays and flow */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEYHELP = `<div class="sc-keys"><kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
-    Player two: <kbd>Arrows</kbd> · <kbd>.</kbd> pass/tackle · <kbd>/</kbd> shoot · <kbd>Shift</kbd> jump<br>When the super bar flashes, your next shot is a super shot · <kbd>P</kbd> pause</div>`;
+    Player two: <kbd>Arrows</kbd> · <kbd>.</kbd> pass/tackle · <kbd>/</kbd> shoot · <kbd>Shift</kbd> jump<br>When the super bar flashes, your next shot is a super shot · <kbd>P</kbd> pause · <kbd>M</kbd> music on/off</div>`;
   function show(html) { ov.innerHTML = html; ov.hidden = !html; }
   function toTitle() {
-    mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null;
+    mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null; music(118);
     show(`<div><h2 class="px sc-logo">SCRAMBLE<br>CUP</h2>
       <p class="sc-sub">Pick a country, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.</p>
       <div class="sc-btns"><button class="sc-btn" data-go="1">1P Cup run</button><button class="sc-btn alt" data-go="2">2P Versus</button></div>${KEYHELP}</div>`);
@@ -771,7 +825,7 @@ function mount(host, opts) {
       <div class="sc-btns"><button class="sc-btn" data-go="kickoff">Kick off</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
   }
   function startMatch() {
-    snd.wake();
+    snd.wake(); music(140, .3);
     st = newMatch(match.a, match.b, match.two ? [0, 1] : [0, -1], Math.max(0, match.round));
     held.forEach(h => Object.assign(h, mkHeld()));
     mode = 'play'; modeT = 0; paused = false; show('');
@@ -783,12 +837,12 @@ function mount(host, opts) {
   }
   function banner(s, col, sub, t, flash) { st.banner = { s, col, sub: sub || '', t: t || 90, max: t || 90, flash }; }
   function togglePause() {
-    paused = !paused;
+    paused = !paused; if (paused) musicHold(1e6); else musicHold(.1);
     if (paused) show(`<div><h2 class="px sc-big">PAUSED</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">Resume</button><button class="sc-btn ghost" data-go="title">Quit to title</button></div>${KEYHELP}</div>`);
     else show('');
   }
   function finish() {
-    mode = 'result'; modeT = 0;
+    mode = 'result'; modeT = 0; music(118, 3.2);
     const [A, B] = st.teams, sc = `<div class="sc-vs"><img src="${flagURL(A.c.k)}" alt="${esc(A.c.name)}"><b>${A.score} - ${B.score}</b><img src="${flagURL(B.c.k)}" alt="${esc(B.c.name)}"></div>`;
     const won = A.score > B.score, winner = won ? A.c.name : B.c.name;
     if (match.two) {
@@ -1157,7 +1211,7 @@ function mount(host, opts) {
     banner('GOAL!', '#f2a516', `${st.teams[0].c.k} ${st.teams[0].score} - ${st.teams[1].score} ${st.teams[1].c.k}`, 130, true);
     const kit = T.kit;
     for (let i = 0; i < 40; i++) st.fx.push({ kind: 'conf', x: b.x + (rng() - .5) * 30, y: b.y, z: 10 + rng() * 20, vx: (rng() - .5) * 3 - T.dir * 1.5, vz: 1 + rng() * 3, t: 0, col: [kit.s, kit.tr, '#f4efe6', '#f2d23a'][i % 4] });
-    snd.goal();
+    snd.goal(); musicHold(2.4);
   }
   function stepFx() {
     for (const f of st.fx) {
@@ -1183,7 +1237,7 @@ function mount(host, opts) {
       st.clock++;
       if (!st.golden && st.clock >= 90 * MIN_FR) {
         const [A, B] = st.teams;
-        if (A.score === B.score) { st.golden = true; snd.whistle(2); kickoff(rng() < .5 ? 0 : 1); banner('GOLDEN GOAL', '#ff6ac8', 'NEXT GOAL WINS', 90); }
+        if (A.score === B.score) { st.golden = true; snd.whistle(2); music(164, 1); kickoff(rng() < .5 ? 0 : 1); banner('GOLDEN GOAL', '#ff6ac8', 'NEXT GOAL WINS', 90); }
         else { st.sub = 'end'; st.subT = 110; st.scorer = A.score > B.score ? A : B; snd.whistle(3); banner('FULL TIME', '#5ae0ff', '', 110); }
       }
     } else if (st.sub === 'goal') {
@@ -1226,7 +1280,7 @@ function mount(host, opts) {
   toTitle();
   raf = requestAnimationFrame(frameLoop);
   const api = {
-    destroy() { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
+    destroy() { cancelAnimationFrame(raf); clearInterval(mTimer); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
     pause() { if (mode === 'play' && !paused) togglePause(); }
   };
   if (opts.debug) api.debug = {
