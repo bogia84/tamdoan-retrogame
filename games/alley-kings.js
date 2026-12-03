@@ -101,70 +101,96 @@ function text(g, s, x, y, col, k) {
 
 /* ---------- fighter sprites (drawn in code, cached per pose) ---------- */
 const SPR = new Map();
+const INK = '#0b0a16';
+// adds a 1px dark outline around every opaque pixel, the classic 8-bit cartoon edge
+function outline(c) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, d = g.getImageData(0, 0, w, h), a = d.data, src = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) src[i] = a[i * 4 + 3] > 40 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (src[i]) continue;
+    if ((x > 0 && src[i - 1]) || (x < w - 1 && src[i + 1]) || (y > 0 && src[i - w]) || (y < h - 1 && src[i + w])) { a[i * 4] = 11; a[i * 4 + 1] = 10; a[i * 4 + 2] = 22; a[i * 4 + 3] = 255; }
+  }
+  g.putImageData(d, 0, 0);
+}
 function sprite(palKey, pose, pipe, white) {
   const key = palKey + '|' + pose + '|' + (pipe ? 1 : 0) + (white ? 'w' : '');
   let c = SPR.get(key); if (c) return c;
-  c = cv(48, 46); const [g, r] = pen(c), P = PALS[palKey], ox = 24, oy = 44;
+  c = cv(48, 48); const [g, r] = pen(c), P = PALS[palKey], ox = 24, oy = 46;
+  const hairCol = P.style === 'cap' || P.style === 'beanie' ? P.acc : P.hair;
   if (pose === 'down') {
-    r(ox + 2, oy - 5, 12, 4, P.pants); r(ox + 2, oy - 2, 12, 1, P.pantsD); r(ox + 14, oy - 6, 3, 6, P.shoe);
-    r(ox - 9, oy - 7, 11, 7, P.top); r(ox - 9, oy - 2, 11, 2, P.topD); r(ox - 5, oy - 1, 8, 1, P.skinD);
-    r(ox - 17, oy - 7, 8, 7, P.skin); r(ox - 17, oy - 1, 8, 1, P.skinD);
-    r(ox - 18, oy - 7, 3, 7, P.style === 'bald' ? P.skinD : (P.style === 'cap' || P.style === 'beanie') ? P.acc : P.hair);
-    r(ox - 12, oy - 6, 1, 1, '#1b1734');
+    r(ox + 3, oy - 5, 10, 4, P.pants); r(ox + 3, oy - 2, 10, 1, P.pantsD); r(ox + 13, oy - 6, 4, 5, P.shoe);
+    r(ox - 6, oy - 7, 10, 7, P.top); r(ox - 6, oy - 2, 10, 2, P.topD); r(ox - 2, oy - 7, 1, 7, P.topD);
+    r(ox - 19, oy - 12, 13, 12, P.skin); r(ox - 19, oy - 1, 13, 1, P.skinD); r(ox - 8, oy - 12, 2, 12, P.skinD);
+    r(ox - 21, oy - 12, 4, 12, P.style === 'bald' ? P.skinD : hairCol);
+    r(ox - 14, oy - 8, 3, 1, INK); r(ox - 11, oy - 8, 1, 1, INK); r(ox - 12, oy - 4, 3, 2, '#7a2a14');
   } else {
     const [legs, arms] = pose.split(':');
     const lean = arms === 'hurt' ? -2 : legs === 'kick' ? -1 : arms === 'punchB' || arms === 'swingB' ? 1 : 0;
-    const L = ox + lean, T = oy;
-    // back arm first (behind body)
-    if (arms === 'up') { r(L - 4, T - 33, 3, 11, P.topD); r(L - 4, T - 35, 3, 2, P.skinD); }
-    else if (arms === 'hurt') { r(L - 8, T - 25, 3, 7, P.topD); r(L - 8, T - 27, 3, 2, P.skinD); }
-    else { r(L - 1, T - 22, 3, 5, P.topD); r(L + 1, T - 19, 4, 3, P.topD); r(L + 4, T - 21, 3, 3, P.skinD); }
+    const L = ox + lean, T = oy, hx = L + (arms === 'hurt' ? -1 : 0);
+    // back arm
+    if (arms === 'up') { r(L - 4, T - 28, 3, 10, P.topD); r(L - 4, T - 30, 3, 2, P.skinD); }
+    else if (arms === 'hurt') { r(L - 9, T - 20, 3, 5, P.topD); r(L - 9, T - 22, 3, 2, P.skinD); }
+    else { r(L - 1, T - 18, 3, 4, P.topD); r(L + 1, T - 16, 4, 2, P.topD); r(L + 4, T - 17, 3, 3, P.skinD); }
     // legs
-    const leg = (x, y, w, h, back) => r(x, y, w, h, back ? P.pantsD : P.pants);
-    if (legs === 'stand') { leg(ox - 5, oy - 12, 4, 10, 1); leg(ox + 1, oy - 12, 4, 10); r(ox - 6, oy - 2, 5, 2, P.shoe); r(ox + 1, oy - 2, 6, 2, P.shoe); }
-    else if (legs === 'walk0') { leg(ox - 7, oy - 12, 4, 10, 1); leg(ox + 3, oy - 12, 4, 10); r(ox - 8, oy - 2, 5, 2, P.shoe); r(ox + 3, oy - 2, 6, 2, P.shoe); }
-    else if (legs === 'walk1') { leg(ox - 2, oy - 12, 4, 10, 1); leg(ox - 1, oy - 12, 4, 10); r(ox - 3, oy - 2, 5, 2, P.shoe); r(ox - 1, oy - 2, 6, 2, P.shoe); }
-    else if (legs === 'kick') { leg(ox - 5, oy - 12, 4, 10, 1); r(ox - 6, oy - 2, 5, 2, P.shoe); leg(ox, oy - 15, 13, 4); r(ox + 13, oy - 16, 3, 6, P.shoe); }
-    else if (legs === 'tuck') { leg(ox - 5, oy - 12, 4, 6, 1); r(ox - 6, oy - 7, 5, 2, P.shoe); leg(ox + 1, oy - 13, 7, 3); leg(ox + 5, oy - 11, 3, 5); r(ox + 5, oy - 7, 5, 2, P.shoe); }
-    else if (legs === 'jk') { leg(ox - 5, oy - 12, 4, 6, 1); r(ox - 6, oy - 7, 5, 2, P.shoe); leg(ox + 1, oy - 13, 12, 4); r(ox + 12, oy - 13, 4, 5, P.shoe); }
-    r(ox - 5, oy - 14, 10, 2, P.pantsD);
-    // torso
-    r(L - 5, T - 24, 10, 11, P.top); r(L - 5, T - 24, 3, 11, P.topD); r(L - 2, T - 24, 5, 1, P.acc);
-    // head
-    const hx = L + (arms === 'hurt' ? -1 : 0);
-    r(hx - 3, T - 32, 7, 8, P.skin); r(hx - 3, T - 25, 7, 1, P.skinD); r(hx + 2, T - 29, 1, 2, '#1b1734');
-    if (arms === 'hurt') r(hx + 1, T - 26, 2, 1, '#7a2a14');
-    const hr = (x, y, w, h, c) => r(hx + x, T + y, w, h, c || P.hair);
+    const leg = (x, y, w, h, back) => { r(x, y, w, h, back ? P.pantsD : P.pants); if (!back && h > w) r(x + w - 1, y, 1, h, P.pantsD); };
+    const shoe = (x, y, w, h) => { r(x, y, w, h, P.shoe); r(x, y + h - 1, w, 1, INK); };
+    if (legs === 'stand') { leg(ox - 5, oy - 9, 4, 7, 1); leg(ox + 1, oy - 9, 4, 7); shoe(ox - 6, oy - 3, 5, 3); shoe(ox + 1, oy - 3, 6, 3); }
+    else if (legs === 'walk0') { leg(ox - 7, oy - 9, 4, 7, 1); leg(ox + 3, oy - 9, 4, 7); shoe(ox - 8, oy - 3, 5, 3); shoe(ox + 3, oy - 3, 6, 3); }
+    else if (legs === 'walk1') { leg(ox - 3, oy - 10, 4, 7, 1); leg(ox, oy - 10, 4, 7); shoe(ox - 4, oy - 4, 5, 3); shoe(ox, oy - 4, 6, 3); }
+    else if (legs === 'kick') { leg(ox - 5, oy - 9, 4, 7, 1); shoe(ox - 6, oy - 3, 5, 3); leg(ox, oy - 12, 11, 4); shoe(ox + 11, oy - 13, 4, 6); }
+    else if (legs === 'tuck') { leg(ox - 5, oy - 9, 4, 5, 1); shoe(ox - 6, oy - 5, 5, 3); leg(ox + 1, oy - 11, 6, 4); leg(ox + 4, oy - 9, 4, 5); shoe(ox + 4, oy - 5, 6, 3); }
+    else if (legs === 'jk') { leg(ox - 5, oy - 9, 4, 5, 1); shoe(ox - 6, oy - 5, 5, 3); leg(ox + 1, oy - 11, 11, 4); shoe(ox + 11, oy - 12, 4, 6); }
+    r(ox - 5, oy - 11, 10, 2, P.pantsD); r(ox, oy - 11, 2, 2, P.acc);
+    // torso: short and chunky
+    r(L - 6, T - 20, 12, 10, P.top); r(L - 6, T - 20, 3, 10, P.topD); g.clearRect(L - 6, T - 20, 1, 1); g.clearRect(L + 5, T - 20, 1, 1); r(L + 4, T - 19, 1, 7, 'rgba(255,255,255,.25)');
+    r(L - 2, T - 20, 5, 2, P.acc); r(L, T - 18, 1, 6, P.topD);
+    // big head
+    r(hx - 6, T - 33, 13, 13, P.skin); r(hx - 6, T - 21, 13, 1, P.skinD); r(hx - 6, T - 33, 1, 13, P.skinD);
+    r(hx - 4, T - 27, 2, 3, P.skinD);                                   // ear
+    // round the head's corners so it reads soft and cute
+    g.clearRect(hx - 6, T - 33, 1, 2); g.clearRect(hx - 5, T - 33, 1, 1); g.clearRect(hx + 6, T - 33, 1, 2); g.clearRect(hx + 5, T - 33, 1, 1);
+    g.clearRect(hx - 6, T - 22, 1, 2); g.clearRect(hx + 6, T - 22, 1, 2);
+    const hero = palKey === 'juno' || palKey === 'rook';
+    if (arms === 'hurt') { r(hx + 1, T - 28, 2, 1, INK); r(hx + 2, T - 27, 2, 1, INK); r(hx + 1, T - 26, 2, 1, INK); r(hx + 3, T - 24, 3, 2, '#7a2a14'); }
+    else {
+      r(hx + 2, T - 30, 4, 5, INK); r(hx + 2, T - 30, 2, 2, '#ffffff'); r(hx + 4, T - 27, 1, 1, '#b9b2d6');   // big shiny eye
+      if (hero) { r(hx + 3, T - 23, 3, 1, '#7a2a14'); r(hx + 5, T - 24, 1, 1, '#7a2a14'); }                 // grin
+      else { r(hx + 1, T - 32, 3, 1, INK); r(hx + 4, T - 31, 2, 1, INK); r(hx + 3, T - 23, 3, 1, '#7a2a14'); } // cross brow
+    }
+    r(hx, T - 24, 2, 1, '#ff8a9a');                                     // blush
+    r(hx + 6, T - 26, 1, 2, P.skinD);                                   // nose tip
+    const hr = (x, y, w, h, col) => r(hx + x, T + y, w, h, col || P.hair);
     switch (P.style) {
-      case 'cap': hr(-4, -34, 8, 3, P.acc); hr(3, -32, 4, 1, P.acc); hr(-4, -31, 2, 3); break;
-      case 'mohawk': hr(-1, -37, 3, 5); hr(-3, -33, 1, 3); hr(-4, -31, 1, 3); break;
-      case 'spiky': hr(-4, -35, 8, 3); hr(-4, -36, 2, 1); hr(-1, -37, 2, 2); hr(2, -36, 2, 1); hr(-4, -32, 2, 4); break;
-      case 'beanie': hr(-4, -36, 8, 4, P.acc); hr(-4, -33, 8, 1, P.hair); hr(-1, -37, 2, 1, P.acc); break;
-      case 'long': hr(-4, -34, 8, 3); hr(-6, -32, 3, 11); hr(-4, -31, 2, 2); break;
-      case 'slick': hr(-4, -34, 8, 2); hr(-4, -32, 2, 3); hr(2, -34, 3, 1); break;
-      case 'bald': hr(-1, -32, 2, 1, '#fff6e0'); hr(-3, -30, 7, 1, P.acc); break;
+      case 'cap': hr(-7, -37, 14, 6, P.acc); hr(4, -33, 6, 2, P.acc); hr(-5, -36, 5, 1, 'rgba(255,255,255,.35)'); hr(-7, -31, 3, 7); break;
+      case 'mohawk': hr(-2, -40, 5, 8); hr(-1, -41, 3, 1); hr(-7, -32, 3, 7); hr(-6, -33, 12, 1, P.skinD); break;
+      case 'spiky': hr(-7, -37, 14, 6); hr(-7, -39, 3, 2); hr(-3, -40, 3, 3); hr(1, -39, 3, 2); hr(5, -38, 3, 2); hr(-7, -31, 3, 8); hr(3, -31, 4, 2); break;
+      case 'beanie': hr(-7, -39, 14, 7, P.acc); hr(-7, -33, 14, 2, P.hair); hr(-2, -41, 4, 2, P.acc); hr(-5, -38, 4, 1, 'rgba(255,255,255,.3)'); hr(-7, -31, 2, 4); break;
+      case 'long': hr(-7, -37, 14, 6); hr(-10, -33, 5, 17); hr(3, -31, 4, 2); hr(-4, -36, 4, 1, 'rgba(255,255,255,.35)'); break;
+      case 'slick': hr(-7, -36, 14, 5); hr(-7, -31, 3, 6); hr(4, -33, 4, 2); hr(-4, -35, 5, 1, 'rgba(255,255,255,.4)'); break;
+      case 'bald': hr(-3, -32, 4, 2, '#fff6e0'); hr(-6, -30, 13, 2, P.acc); hr(-8, -30, 2, 4, P.acc); break;
     }
     // front arm
-    const sh = (x, y, w, h) => r(L + x, T + y, w, h, P.top), fist = (x, y, w, h) => r(L + x, T + y, w, h, P.skin);
+    const sh = (x, y, w, h) => r(L + x, T + y, w, h, P.top), fist = (x, y, w, h) => { r(L + x, T + y, w, h, P.skin); r(L + x, T + y + h - 1, w, 1, P.skinD); };
     switch (arms) {
-      case 'guard': sh(3, -23, 3, 5); sh(4, -19, 5, 3); fist(8, -21, 3, 3); break;
-      case 'punchA': sh(1, -22, 3, 4); fist(-1, -21, 3, 3); break;
-      case 'punchB': sh(3, -22, 9, 3); fist(12, -23, 4, 4); break;
-      case 'upper': sh(4, -28, 3, 7); fist(4, -33, 4, 5); break;
-      case 'up': sh(2, -33, 3, 11); fist(2, -35, 3, 2); break;
-      case 'swingA': sh(0, -31, 3, 9); fist(-1, -34, 4, 3); break;
-      case 'swingB': sh(3, -22, 7, 3); fist(9, -23, 3, 4); break;
-      case 'hurt': sh(2, -28, 3, 6); fist(2, -30, 3, 2); break;
+      case 'guard': sh(3, -19, 3, 4); sh(4, -16, 5, 3); fist(8, -18, 4, 4); break;
+      case 'punchA': sh(1, -18, 3, 4); fist(-2, -17, 4, 4); break;
+      case 'punchB': sh(3, -18, 9, 3); fist(12, -19, 5, 5); break;
+      case 'upper': sh(4, -23, 3, 7); fist(4, -28, 5, 5); break;
+      case 'up': sh(2, -28, 3, 10); fist(2, -31, 4, 3); break;
+      case 'swingA': sh(0, -26, 3, 8); fist(-1, -29, 4, 3); break;
+      case 'swingB': sh(3, -18, 7, 3); fist(9, -19, 4, 4); break;
+      case 'hurt': sh(3, -23, 3, 5); fist(3, -26, 3, 3); break;
     }
     if (pipe) {
       const pc = '#c8d2de', pd = '#6a6f78';
-      if (arms === 'swingA') { for (let i = 0; i < 7; i++) r(L - 3 - i, T - 37 - i, 2, 2, i % 3 ? pc : pd); }
-      else if (arms === 'swingB') { r(L + 12, T - 22, 15, 2, pc); r(L + 12, T - 21, 15, 1, pd); }
-      else if (arms === 'guard') { for (let i = 0; i < 7; i++) r(L + 10 + i, T - 23 - i * 2, 2, 2, i % 3 ? pc : pd); }
-      else if (arms === 'punchB') { r(L + 15, T - 22, 12, 2, pc); }
+      if (arms === 'swingA') { for (let i = 0; i < 8; i++) r(L - 3 - i, T - 32 - i, 2, 2, i % 3 ? pc : pd); }
+      else if (arms === 'swingB') { r(L + 13, T - 18, 15, 2, pc); r(L + 13, T - 17, 15, 1, pd); }
+      else if (arms === 'guard') { for (let i = 0; i < 7; i++) r(L + 11 + i, T - 19 - i * 2, 2, 2, i % 3 ? pc : pd); }
+      else if (arms === 'punchB') { r(L + 16, T - 18, 12, 2, pc); }
     }
   }
-  if (white) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 0, 48, 46); g.globalCompositeOperation = 'source-over'; }
+  if (white) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, 0, 48, 48); g.globalCompositeOperation = 'source-over'; }
+  outline(c);
   SPR.set(key, c); return c;
 }
 
@@ -178,16 +204,17 @@ function itemSprite(type) {
   if (type === 'brick') { c = cv(8, 5); const [, r] = pen(c); r(0, 0, 8, 5, '#a8462a'); r(0, 0, 8, 1, '#d8704c'); r(0, 4, 8, 1, '#6e2a16'); r(3, 1, 1, 1, '#6e2a16'); }
   if (type === 'coin') { c = cv(6, 6); const [, r] = pen(c); r(1, 0, 4, 6, '#f2a516'); r(0, 1, 6, 4, '#f2a516'); r(2, 1, 2, 4, '#ffd976'); r(1, 1, 1, 1, '#fff3c0'); }
   if (type === 'bun') { c = cv(10, 7); const [, r] = pen(c); r(1, 4, 8, 3, '#e6ecf4'); r(0, 5, 10, 1, '#b9b2d6'); r(2, 1, 6, 4, '#f4d8a8'); r(3, 0, 4, 1, '#f4d8a8'); r(3, 2, 1, 1, '#c98d5a'); r(6, 2, 1, 1, '#c98d5a'); r(4, 1, 2, 1, '#fff'); }
-  ISPR[type] = c; return c;
+  const o = cv(c.width + 2, c.height + 2); o.getContext('2d').drawImage(c, 1, 1); outline(o);
+  ISPR[type] = o; return o;
 }
 
 /* ---------- street backgrounds (procedural, seeded per stage) ---------- */
 const BG = {};
 function skyFor(theme) {
   const sets = {
-    market: ['#15122a', '#1d1936', '#2a2050', '#3a2a6e', '#4a3080', '#5a3a88'],
+    market: ['#2a2050', '#3a2a6e', '#5a3a88', '#8a4a98', '#c0608a', '#f08a7a'],
     rail:   ['#1d1936', '#3a2050', '#6a2a5c', '#a8462a', '#d8704c', '#f2a516'],
-    pier:   ['#0e1a2c', '#15243e', '#1d3050', '#2a4060', '#3a5070', '#4a6080'],
+    pier:   ['#1d3a6e', '#2a5090', '#3a6aa8', '#5a8ac0', '#7aa8d0', '#a8c8e0'],
     night:  ['#0b0a16', '#15122a', '#1d1936', '#2a1a3a', '#3a1a3a', '#4a1e3a'],
     roof:   ['#0b0a16', '#110e22', '#15122a', '#1d1936', '#241f44', '#2a2450']
   }[theme];
@@ -225,15 +252,19 @@ function farFor(theme) {
 }
 function stageBG(n) {
   if (BG[n]) return BG[n];
-  const S = STAGES[n], len = S.len, c = cv(len, H), [, r] = pen(c), rnd = seeded(n * 1009 + 7);
+  const S = STAGES[n], len = S.len, c = cv(len, H), [g, r] = pen(c), rnd = seeded(n * 1009 + 7);
   const floorY = 108;
   if (S.theme === 'market') {
     let x = 0;
     const faces = ['#6b3f22', '#8a5530', '#5a3a6e', '#3a4a6e', '#7a2a14'];
     while (x < len) {
       const w = 80 + Math.floor(rnd() * 50), f = faces[Math.floor(rnd() * faces.length)], top = 6 + Math.floor(rnd() * 16);
-      r(x, top, w, floorY - top, f); r(x, top, w, 3, '#d8cfbf'); r(x, top + 3, w, 1, '#0b0a16');
-      for (let wy = top + 10; wy < 64; wy += 16) for (let wx = x + 8; wx < x + w - 10; wx += 16) { const on = rnd() > .45; r(wx, wy, 8, 10, '#0b0a16'); r(wx + 1, wy + 1, 6, 8, on ? '#f2a516' : '#2a2450'); if (on) r(wx + 1, wy + 1, 6, 2, '#ffd976'); r(wx + 4, wy + 1, 1, 8, '#0b0a16'); }
+      r(x, top, w, floorY - top, f);
+      for (let by = top + 5; by < 70; by += 4) { r(x, by, w, 1, 'rgba(11,10,22,.22)'); for (let bx = x + ((by >> 2) % 2) * 4; bx < x + w; bx += 8) r(bx, by - 3, 1, 3, 'rgba(11,10,22,.16)'); }
+      r(x, top, w, 3, '#d8cfbf'); r(x, top + 3, w, 1, '#0b0a16'); for (let dx = x + 2; dx < x + w - 2; dx += 4) r(dx, top + 4, 2, 2, '#d8cfbf');
+      r(x, top, 1, floorY - top, '#0b0a16'); r(x + w - 1, top, 1, floorY - top, '#0b0a16');
+      for (let wy = top + 10; wy < 64; wy += 16) for (let wx = x + 8; wx < x + w - 10; wx += 16) { const on = rnd() > .45; r(wx, wy, 8, 10, '#0b0a16'); r(wx + 1, wy + 1, 6, 8, on ? '#f2a516' : '#2a2450'); if (on) r(wx + 1, wy + 1, 6, 2, '#ffd976'); r(wx + 4, wy + 1, 1, 8, '#0b0a16'); r(wx - 1, wy + 10, 10, 2, '#d8cfbf'); r(wx - 1, wy + 12, 10, 1, '#0b0a16');
+        if (rnd() > .8) { r(wx, wy + 7, 8, 3, '#1d6e3a'); r(wx + 1, wy + 6, 2, 2, '#e0559e'); r(wx + 5, wy + 6, 2, 2, '#ffd976'); } }
       const aw = ['#e0412c', '#3fbf6a', '#5ae0ff', '#f2a516'][Math.floor(rnd() * 4)];
       for (let ax = x + 4; ax < x + w - 4; ax += 6) { r(ax, 72, 3, 8, aw); r(ax + 3, 72, 3, 8, '#f4efe6'); }
       r(x + 4, 80, w - 8, 2, '#0b0a16');
@@ -331,6 +362,13 @@ function stageBG(n) {
     for (let x = 60; x < len; x += 210) { r(x, floorY + 2, 16, 6, '#454c58'); r(x + 2, floorY, 12, 2, '#6a7484'); }
   }
   r(0, floorY, len, 1, '#0b0a16');
+  if (S.theme !== 'pier') for (let lx = 120; lx < len; lx += 240) {
+    const pole = S.theme === 'roof' ? '#454c58' : '#2a2450';
+    r(lx - 1, 50, 4, 60, '#0b0a16'); r(lx, 50, 2, 60, pole); r(lx - 4, 108, 10, 3, '#0b0a16');
+    r(lx - 6, 44, 14, 8, '#0b0a16'); r(lx - 5, 45, 12, 6, '#ffd976'); r(lx - 4, 46, 4, 2, '#fff3c0');
+    g.fillStyle = 'rgba(255,217,118,.10)'; g.beginPath(); g.moveTo(lx - 5, 51); g.lineTo(lx + 7, 51); g.lineTo(lx + 22, 108); g.lineTo(lx - 20, 108); g.fill();
+    if (S.theme === 'market' || S.theme === 'night') { const px = lx + 60; r(px, 98, 16, 10, '#0b0a16'); r(px + 1, 99, 14, 8, '#8a5530'); r(px + 1, 99, 14, 2, '#b0743e'); for (let i = 0; i < 4; i++) { r(px + 1 + i * 4, 92 - (i % 2) * 3, 3, 7 + (i % 2) * 3, '#3fbf6a'); r(px + 2 + i * 4, 91 - (i % 2) * 3, 2, 2, ['#ff6ac8', '#ffd976', '#e0412c', '#f4efe6'][i]); } }
+  }
   BG[n] = { near: c, sky: skyFor(S.theme), far: farFor(S.theme) };
   return BG[n];
 }
@@ -456,13 +494,13 @@ function render(g, st) {
     const pipe = f.held && f.held.type === 'pipe';
     const spr = sprite(f.pal, poseOf(f, st.frame), pipe, f.flash > 0);
     const sx = Math.round(f.x - cam), sy = Math.round(f.y - f.z);
-    g.save(); g.translate(sx, sy); g.scale(f.face * f.scale, f.scale); g.drawImage(spr, -24, -44); g.restore();
+    g.save(); g.translate(sx, sy); g.scale(f.face * f.scale, f.scale); g.drawImage(spr, -24, -46); g.restore();
     if (f.held && !pipe) {
       const is = itemSprite(f.held.type), up = f.state === 'atk' && f.t > 3;
-      if (!up) g.drawImage(is, Math.round(sx - is.width / 2 - f.face), Math.round(sy - 35 * f.scale - is.height));
+      if (!up) g.drawImage(is, Math.round(sx - is.width / 2 - f.face), Math.round(sy - 40 * f.scale - is.height));
     }
     if (f.team === 'p' && st.twoP && f.state !== 'dead') {
-      const col = f.pi ? '#3fbf6a' : '#f2a516', top = Math.round(sy - 44 * f.scale - (f.held && f.held.type !== 'pipe' ? 14 : 0));
+      const col = f.pi ? '#3fbf6a' : '#f2a516', top = Math.round(sy - 46 * f.scale - (f.held && f.held.type !== 'pipe' ? 14 : 0));
       text(g, f.pi ? '2' : '1', sx - 1, top - 7, '#0b0a16'); text(g, f.pi ? '2' : '1', sx - 2, top - 8, col);
       r(sx - 1, top - 2, 3, 1, col); r(sx, top - 1, 1, 1, col);
     }
