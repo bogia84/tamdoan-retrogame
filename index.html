@@ -32,6 +32,27 @@ a{color:var(--sky)}
 .label canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:4px;background:#121419}
 .label h2{font:clamp(15px,2.2vw,20px)/1.25 "Press Start 2P",monospace;margin:12px 4px 4px;color:#7a2a14}
 .label p{margin:0 4px;font-weight:500;font-size:14px;color:#4a4060}
+.select-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 clamp(18px,3vw,30px)}
+.select-head h2{font:clamp(16px,2.6vw,24px)/1.3 "Press Start 2P",monospace;margin:0;color:var(--ink)}
+.select-head p{margin:0;color:var(--dim);font-size:14px}
+.hint-touch{display:none}
+@media (pointer:coarse){.hint-keys{display:none}.hint-touch{display:block}}
+.blink{animation:blink 1.1s steps(2,start) infinite;color:var(--amber)}
+@keyframes blink{to{visibility:hidden}}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(18px,3vw,32px);margin:0;padding:0;list-style:none}
+.pick{position:relative;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:20px;align-items:start;background:var(--bg2);border:2px solid var(--edge);border-radius:18px;padding:18px;cursor:pointer;transition:border-color .15s,transform .15s}
+.pick:hover{border-color:#5a5290}
+.pick.sel{border-color:var(--amber);box-shadow:0 0 0 3px rgba(242,165,22,.25),0 8px 0 #0b0a16;transform:translateY(-3px)}
+.pick.sel::before{content:"▶";position:absolute;left:-6px;top:50%;transform:translate(-100%,-50%);font:16px "Press Start 2P",monospace;color:var(--amber)}
+.pick .cart{padding:26px 14px 20px}
+.pick .cart::before{left:14px;right:14px;top:8px;height:10px}
+.pick .label{padding:7px}
+.pick .label h2{font-size:11px;margin:8px 2px 2px}
+.pick .label p{font-size:12px;margin:0 2px}
+.pick .info h3{font-size:clamp(16px,2vw,20px)}
+.pick .info p{font-size:15px}
+.pick .feat{grid-template-columns:minmax(0,1fr);gap:6px;font-size:14px}
+.pick .play{font-size:12px;padding:14px 18px}
 .plank{height:22px;margin-top:-4px;background:linear-gradient(var(--wood2),var(--wood));border-radius:4px;box-shadow:0 10px 0 #0b0a16;grid-column:1/-1}
 .info h3{font:clamp(22px,3vw,34px)/1.2 "Press Start 2P",monospace;margin:0 0 .5em;letter-spacing:-.02em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1em;padding:0;list-style:none}
@@ -52,8 +73,9 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
 .back:hover{border-color:var(--amber)}
 .gamebar h2{font:clamp(16px,2.6vw,24px) "Press Start 2P",monospace;margin:0;color:var(--amber)}
 #game{padding-top:16px}
+@media (max-width:560px){.pick{grid-template-columns:minmax(0,1fr)}.pick .cart{max-width:260px;width:100%;margin-inline:auto}.pick.sel::before{display:none}}
 @media (max-width:760px){.shelf{grid-template-columns:minmax(0,1fr)}.cart{max-width:420px;width:100%;margin-inline:auto}.plank{display:none}.feat{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}.count{display:none}}
-@media (prefers-reduced-motion:reduce){.play,.back{transition:none}}
+@media (prefers-reduced-motion:reduce){.play,.back,.pick{transition:none}.pick.sel{transform:none}.blink{animation:none}}
 </style>
 
 <div id="shelfView">
@@ -61,16 +83,17 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
     <div class="bar">
       <div><h1 class="logo"><a class="logo" href="#">ARCADE <span>ATTIC</span></a></h1>
       <p class="tag">Homemade 8-bit games you can play right in the browser. Every sprite, stage and sound here is drawn and composed for this shelf.</p></div>
-      <div class="count"><b id="gameCount">1</b> cartridge on the shelf</div>
+      <div class="count"><b id="gameCount">1</b> <span id="gameNoun">cartridges</span> on the shelf</div>
     </div>
   </div></header>
 
   <main class="band"><div class="wrap">
-    <div id="shelf"></div>
+    <div class="select-head"><h2>SELECT A GAME</h2><p class="hint-keys"><span class="blink">◀ ▶</span> choose with the arrow keys, <b>Enter</b> to play, or click a cartridge</p><p class="hint-touch">Tap a cartridge to play</p></div>
+    <ul class="picker" id="shelf" role="listbox" aria-label="Games"></ul>
   </div></main>
 
   <section class="band" style="border-top:2px solid var(--edge)"><div class="wrap how">
-    <div><h4>Pick a cartridge</h4><p>Each game sits on the shelf with its label art drawn live by the game's own renderer.</p></div>
+    <div><h4>Pick a cartridge</h4><p>Every game sits on the select screen with its label art drawn live by the game's own renderer. Use ◀ Games to come back here.</p></div>
     <div><h4>Play anywhere</h4><p>Keyboard on a laptop, on-screen pad on a phone. Two players can share one keyboard.</p></div>
     <div><h4>More coming</h4><p>New games plug into the same shelf, so the collection grows one cartridge at a time.</p></div>
   </div></section>
@@ -80,35 +103,64 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
 
 <div id="gameView" hidden>
   <div class="band" id="game"><div class="wrap">
-    <div class="gamebar"><a class="back" href="#">◀ Shelf</a><h2 id="gameTitle"></h2></div>
+    <div class="gamebar"><a class="back" href="#">◀ Games</a><h2 id="gameTitle"></h2></div>
     <div id="gameHost"></div>
   </div></div>
 </div>
 
 <script src="games/iron-outpost.js"></script>
+<script src="games/alley-kings.js"></script>
 <script>
 {
   const A = window.ArcadeAttic || { games: [] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const shelf = document.getElementById('shelf');
+  const shelfView = document.getElementById('shelfView'), gameView = document.getElementById('gameView'), host = document.getElementById('gameHost');
   document.getElementById('gameCount').textContent = String(A.games.length);
-  shelf.innerHTML = A.games.map(g => `
-    <article class="shelf">
+  document.getElementById('gameNoun').textContent = A.games.length === 1 ? 'cartridge' : 'cartridges';
+  shelf.innerHTML = A.games.map((g, i) => `
+    <li class="pick" role="option" aria-selected="false" data-i="${i}" data-id="${esc(g.id)}">
       <div class="cart"><div class="label"><canvas data-cover="${esc(g.id)}" width="208" height="208" aria-label="${esc(g.title)} label art"></canvas>
-        <h2>${esc(g.title)}</h2><p>${esc(g.genre)} · ${esc(g.players)}</p></div></div>
+        <h2>${esc(g.title)}</h2><p>${esc(g.genre)}</p></div></div>
       <div class="info">
         <h3>${esc(g.title)}</h3>
-        <ul class="chips"><li>${esc(g.genre)}</li><li>${esc(g.players)}</li><li>${esc(g.stages)} stages</li><li>Keyboard + touch</li></ul>
+        <ul class="chips"><li>${esc(g.genre)}</li><li>${esc(g.players)}</li><li>${esc(g.stages)} stages</li></ul>
         <p>${esc(g.blurb)}</p>
         <ul class="feat">${g.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-        <a class="play" href="#${esc(g.id)}">▶ Play now</a>
+        <a class="play" href="#${esc(g.id)}">▶ Play</a>
       </div>
-      <div class="plank"></div>
-    </article>`).join('');
+    </li>`).join('');
   A.games.forEach(g => { const c = shelf.querySelector(`[data-cover="${g.id}"]`); try { g.cover(c); } catch (e) { console.error(e); } });
 
+  // game-select cursor: arrow keys move it, Enter plays, a click on a card plays that game
+  const cards = [...shelf.querySelectorAll('.pick')];
+  let sel = 0;
+  try { const lastId = localStorage.getItem('arcadeAtticLast'); const k = A.games.findIndex(g => g.id === lastId); if (k >= 0) sel = k; } catch (e) {}
+  function select(i) {
+    if (!cards.length) return;
+    sel = (i + cards.length) % cards.length;
+    cards.forEach((c, k) => { c.classList.toggle('sel', k === sel); c.setAttribute('aria-selected', String(k === sel)); });
+  }
+  function play(i) { const g = A.games[i]; if (g) location.hash = g.id; }
+  select(sel);
+  cards.forEach((c, i) => {
+    c.addEventListener('mouseenter', () => select(i));
+    c.addEventListener('click', e => { if (!e.target.closest('a')) play(i); });
+  });
+  window.addEventListener('keydown', e => {
+    if (shelfView.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,button,a')) { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; }
+    const cols = Math.max(1, Math.round(shelf.clientWidth / (cards[0] ? cards[0].offsetWidth : 1)));
+    const k = { ArrowLeft: -1, ArrowUp: -cols, ArrowRight: 1, ArrowDown: cols }[e.key];
+    if (k !== undefined) {
+      const to = Math.min(cards.length - 1, Math.max(0, sel + k));
+      if (to === sel) return;               // let the page scroll normally at the edges
+      e.preventDefault(); select(to); cards[sel].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(sel); }
+  });
+
   let current = null;
-  const shelfView = document.getElementById('shelfView'), gameView = document.getElementById('gameView'), host = document.getElementById('gameHost');
   function route() {
     const id = location.hash.slice(1), game = A.games.find(g => g.id === id);
     if (current && (!game || current.id !== id)) { current.inst.destroy(); current = null; }
@@ -116,6 +168,8 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
     if (game && !current) {
       document.getElementById('gameTitle').textContent = game.title;
       current = { id, inst: game.mount(host) };
+      try { localStorage.setItem('arcadeAtticLast', id); } catch (e) {}
+      select(A.games.indexOf(game));
       window.scrollTo(0, 0);
     }
   }
