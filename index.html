@@ -39,7 +39,7 @@ a{color:var(--sky)}
 @media (pointer:coarse){.hint-keys{display:none}.hint-touch{display:block}}
 .blink{animation:blink 1.1s steps(2,start) infinite;color:var(--amber)}
 @keyframes blink{to{visibility:hidden}}
-.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(18px,3vw,32px);margin:0;padding:0;list-style:none}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:clamp(18px,3vw,32px);margin:0;padding:0;list-style:none}
 .pick{position:relative;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:20px;align-items:start;background:var(--bg2);border:2px solid var(--edge);border-radius:18px;padding:18px;cursor:pointer;transition:border-color .15s,transform .15s}
 .pick:hover{border-color:#5a5290}
 .pick.sel{border-color:var(--amber);box-shadow:0 0 0 3px rgba(242,165,22,.25),0 8px 0 #0b0a16;transform:translateY(-3px)}
@@ -110,6 +110,7 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
 
 <script src="games/iron-outpost.js"></script>
 <script src="games/alley-kings.js"></script>
+<script src="games/scramble-cup.js"></script>
 <script>
 {
   const A = window.ArcadeAttic || { games: [] };
@@ -124,7 +125,7 @@ footer{color:var(--dim);font-size:14px;border-top:2px solid var(--edge)}
         <h2>${esc(g.title)}</h2><p>${esc(g.genre)}</p></div></div>
       <div class="info">
         <h3>${esc(g.title)}</h3>
-        <ul class="chips"><li>${esc(g.genre)}</li><li>${esc(g.players)}</li><li>${esc(g.stages)} stages</li></ul>
+        <ul class="chips"><li>${esc(g.genre)}</li><li>${esc(g.players)}</li><li>${esc(g.stagesLabel || g.stages + ' stages')}</li></ul>
         <p>${esc(g.blurb)}</p>
         <ul class="feat">${g.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
         <a class="play" href="#${esc(g.id)}">▶ Play</a>
