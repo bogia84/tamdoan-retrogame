@@ -4,6 +4,8 @@
 'use strict';
 
 const W = 256, H = 192, FW = 640;
+// menu soundtrack lives next to this script: games/audio/scramble-cup-menu.mp3
+const MENU_TRACK = ((document.currentScript && document.currentScript.src) || 'games/scramble-cup.js').replace(/[^/]*$/, '') + 'audio/scramble-cup-menu.mp3';
 const FX0 = 28, FX1 = 612, FY0 = 54, FY1 = 184, CX = 320, CY = 119;
 const GY0 = CY - 19, GY1 = CY + 19, GH = 17, GD = 14;      // goal mouth, crossbar height, net depth
 const MIN_FR = 80;                                         // frames per match minute: 90 minutes is 2 minutes of play
@@ -698,6 +700,7 @@ function mount(host, opts) {
   });
   host.querySelector('[data-a="pause"]').addEventListener('click', () => { if (mode === 'play') togglePause(); });
   const muteBtn = host.querySelector('[data-a="mute"]');
+  host.addEventListener('pointerdown', () => { menuTry = 0; }, true);
   muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; muteBtn.textContent = snd.muted ? 'Sound off' : 'Sound on'; });
 
   /* background music: a goofy oom-pah march for the menus, generated note by note */
@@ -761,8 +764,21 @@ function mount(host, opts) {
       mStep++; mNext += sp;
     }
   };
+  // menus and team select play the uploaded soundtrack; matches use the generated anthem.
+  // If the track can't load, the menus fall back to the generated march.
+  const menuAudio = new Audio(); menuAudio.loop = true; menuAudio.volume = .55; menuAudio.preload = 'auto';
+  let menuWanted = false, menuAt = 0, menuFailed = false, menuTry = 0;
+  menuAudio.addEventListener('error', () => { if (!menuFailed) { menuFailed = true; if (menuWanted) { menuWanted = false; music(118); } } });
+  menuAudio.src = MENU_TRACK;
+  function syncMenu() {
+    const want = menuWanted && mOn && !snd.muted && performance.now() >= menuAt;
+    if (want && menuAudio.paused && performance.now() - menuTry > 800) { menuTry = performance.now(); const pr = menuAudio.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    else if (!want && !menuAudio.paused) menuAudio.pause();
+  }
   function music(tempo, delay, song) {
     const ac = snd.ctx(); song = song || 'march';
+    if (song === 'march' && !menuFailed) { menuWanted = true; menuAt = performance.now() + (delay || 0) * 1000; mTempo = 0; return; }
+    if (song === 'epic') menuWanted = false;
     if (tempo !== mTempo || song !== mSong) { mTempo = tempo; mSong = song; mStep = song === 'epic' && mTempo > 150 ? 128 : 0; }
     mHold = ac ? ac.currentTime + (delay || 0) : 0; mNext = mHold;
   }
@@ -1324,12 +1340,12 @@ function mount(host, opts) {
     if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;
     let n = 0;
     while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
-    render(g, st); hud();
+    render(g, st); hud(); syncMenu();
   }
   toTitle();
   raf = requestAnimationFrame(frameLoop);
   const api = {
-    destroy() { cancelAnimationFrame(raf); clearInterval(mTimer); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
+    destroy() { cancelAnimationFrame(raf); clearInterval(mTimer); menuAudio.pause(); menuAudio.removeAttribute('src'); menuAudio.load(); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
     pause() { if (mode === 'play' && !paused) togglePause(); }
   };
   if (opts.debug) api.debug = {
