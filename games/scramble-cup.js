@@ -5,7 +5,13 @@
 
 const W = 256, H = 192, FW = 640;
 // menu soundtrack lives next to this script: games/audio/scramble-cup-menu.mp3
-const MENU_TRACK = ((document.currentScript && document.currentScript.src) || 'games/scramble-cup.js').replace(/[^/]*$/, '') + 'audio/scramble-cup-menu.mp3';
+const AUDIO_DIR = ((document.currentScript && document.currentScript.src) || 'games/scramble-cup.js').replace(/[^/]*$/, '') + 'audio/';
+// soundtracks, with their measured loudness (EBU R128 integrated, LUFS) and the level each should sit at.
+// Matches sit lower than menus so kicks, tackles, whistles and the goal fanfare stay on top.
+const TRACKS = {
+  menu:  { file: 'scramble-cup-menu.mp3',  lufs: -7.0,  target: -22 },
+  match: { file: 'scramble-cup-match.mp3', lufs: -11.5, target: -27 }
+};
 const FX0 = 28, FX1 = 612, FY0 = 54, FY1 = 184, CX = 320, CY = 119;
 const GY0 = CY - 19, GY1 = CY + 19, GH = 17, GD = 14;      // goal mouth, crossbar height, net depth
 const MIN_FR = 80;                                         // frames per match minute: 90 minutes is 2 minutes of play
@@ -700,7 +706,7 @@ function mount(host, opts) {
   });
   host.querySelector('[data-a="pause"]').addEventListener('click', () => { if (mode === 'play') togglePause(); });
   const muteBtn = host.querySelector('[data-a="mute"]');
-  host.addEventListener('pointerdown', () => { menuTry = 0; }, true);
+  host.addEventListener('pointerdown', () => { tryAt = 0; }, true);
   muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; muteBtn.textContent = snd.muted ? 'Sound off' : 'Sound on'; });
 
   /* background music: a goofy oom-pah march for the menus, generated note by note */
@@ -764,25 +770,50 @@ function mount(host, opts) {
       mStep++; mNext += sp;
     }
   };
-  // menus and team select play the uploaded soundtrack; matches use the generated anthem.
-  // If the track can't load, the menus fall back to the generated march.
-  const menuAudio = new Audio(); menuAudio.loop = true; menuAudio.volume = .55; menuAudio.preload = 'auto';
-  let menuWanted = false, menuAt = 0, menuFailed = false, menuTry = 0;
-  menuAudio.addEventListener('error', () => { if (!menuFailed) { menuFailed = true; if (menuWanted) { menuWanted = false; music(118); } } });
-  menuAudio.src = MENU_TRACK;
+  // menus and team select play one uploaded soundtrack, matches play another.
+  // If a track can't load, that part of the game falls back to the generated march or anthem.
+  const tracks = {};
+  for (const k in TRACKS) {
+    const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0;
+    const T = tracks[k] = { a, failed: false, base: Math.min(1, Math.pow(10, (TRACKS[k].target - TRACKS[k].lufs) / 20)) };
+    a.addEventListener('error', () => { if (T.failed) return; T.failed = true; if (want === k) { want = null; k === 'menu' ? music(118) : music(146, 0, 'epic'); } });
+    a.src = AUDIO_DIR + TRACKS[k].file;
+  }
+  let want = null, wantAt = 0, duckUntil = 0, holdAll = false, tryAt = 0, rate = 1;
   function syncMenu() {
-    const want = menuWanted && mOn && !snd.muted && performance.now() >= menuAt;
-    if (want && menuAudio.paused && performance.now() - menuTry > 800) { menuTry = performance.now(); const pr = menuAudio.play(); if (pr && pr.catch) pr.catch(() => {}); }
-    else if (!want && !menuAudio.paused) menuAudio.pause();
+    const now = performance.now();
+    for (const k in tracks) {
+      const T = tracks[k], a = T.a, on = want === k && mOn && !snd.muted && !holdAll && now >= wantAt;
+      if (on) {
+        const goal = T.base * (now < duckUntil ? .3 : 1);
+        a.volume = Math.max(0, Math.min(1, a.volume + clamp(goal - a.volume, -.02, .02)));   // short fades, no clicks
+        if (a.playbackRate !== rate) a.playbackRate = rate;
+        if (a.paused && now - tryAt > 800) { tryAt = now; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      } else if (!a.paused) {
+        a.volume = Math.max(0, a.volume - .04);
+        if (a.volume <= 0 || holdAll || !mOn || snd.muted) a.pause();
+      }
+    }
   }
   function music(tempo, delay, song) {
     const ac = snd.ctx(); song = song || 'march';
-    if (song === 'march' && !menuFailed) { menuWanted = true; menuAt = performance.now() + (delay || 0) * 1000; mTempo = 0; return; }
-    if (song === 'epic') menuWanted = false;
+    const k = song === 'march' ? 'menu' : 'match';
+    holdAll = false;
+    if (!tracks[k].failed) {
+      if (want !== k) { tracks[k].a.currentTime = 0; tracks[k].a.volume = 0; }
+      want = k; wantAt = performance.now() + (delay || 0) * 1000; mTempo = 0;
+      rate = song === 'epic' && tempo > 150 ? 1.07 : 1;                                   // golden goal: a touch faster
+      return;
+    }
+    want = null;
     if (tempo !== mTempo || song !== mSong) { mTempo = tempo; mSong = song; mStep = song === 'epic' && mTempo > 150 ? 128 : 0; }
     mHold = ac ? ac.currentTime + (delay || 0) : 0; mNext = mHold;
   }
-  function musicHold(sec) { const ac = snd.ctx(); if (ac) { mHold = ac.currentTime + sec; mNext = mHold; } }
+  // pause (long hold) stops the soundtrack; a short hold, like the goal fanfare, dips it under the effect
+  function musicHold(sec) {
+    if (sec > 100) holdAll = true; else { holdAll = false; duckUntil = performance.now() + sec * 1000; }
+    const ac = snd.ctx(); if (ac) { mHold = ac.currentTime + sec; mNext = mHold; }
+  }
   mTimer = setInterval(snd.musicTick, 30);
   const musicBtn = host.querySelector('[data-a="music"]');
   function setMusic(on) { mOn = on; musicBtn.textContent = on ? 'Music on' : 'Music off'; musicBtn.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('scrambleCupMusic', on ? 'on' : 'off'); } catch (e) {} }
@@ -898,7 +929,7 @@ function mount(host, opts) {
   }
   function banner(s, col, sub, t, flash) { st.banner = { s, col, sub: sub || '', t: t || 90, max: t || 90, flash }; }
   function togglePause() {
-    paused = !paused; if (paused) musicHold(1e6); else musicHold(.1);
+    paused = !paused; if (paused) musicHold(1e6); else musicHold(0);
     if (paused) show(`<div><h2 class="px sc-big">PAUSED</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">Resume</button><button class="sc-btn ghost" data-go="title">Quit to title</button></div>${KEYHELP}</div>`);
     else show('');
   }
@@ -969,7 +1000,7 @@ function mount(host, opts) {
       const style = T.c.sup, n = Math.max(8, Math.abs(dx / b.vx));
       b.sup = { style, t: 0, team: T.side, sy: b.y, acc: 0 }; b.vz = 0; b.z = Math.max(b.z, 5);
       if (style === 'curve') { const c = rng() < .5 ? -1 : 1; b.vy += c * 2.1; b.sup.acc = -c * 4.2 / n; }
-      T.meter = 0; st.shake = 12; snd.super();
+      T.meter = 0; st.shake = 12; snd.super(); musicHold(1.2);
       banner(SUPERS[style].name.toUpperCase(), SUPERS[style].col, 'SUPER SHOT!', 70, true);
     } else snd.shot();
     spark(b.x, b.y, b.z + 3);
@@ -1345,7 +1376,7 @@ function mount(host, opts) {
   toTitle();
   raf = requestAnimationFrame(frameLoop);
   const api = {
-    destroy() { cancelAnimationFrame(raf); clearInterval(mTimer); menuAudio.pause(); menuAudio.removeAttribute('src'); menuAudio.load(); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
+    destroy() { cancelAnimationFrame(raf); clearInterval(mTimer); for (const k in tracks) { const a = tracks[k].a; a.pause(); a.removeAttribute('src'); a.load(); } window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis); snd.close(); host.innerHTML = ''; },
     pause() { if (mode === 'play' && !paused) togglePause(); }
   };
   if (opts.debug) api.debug = {
