@@ -19,7 +19,7 @@ const VN = { skin: [0, 1, 1, 2], hair: [0, 0, 1, 0] };
 const T_ = (k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge) => Object.assign({ k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge }, VN);
 const TEAMS = [
   T_('GAM', 'GAM Esports',      K('#f6c21b', '#c4920a', '#1b1734', '#f6c21b', '#1b1734'), BLACK, '#3fbf6a', 4, 5, 4, 4, 'rocket', ['#1b1734', '#f6c21b', 'diag', 'crown', '#f6c21b', '#1b1734']),
-  T_('SBTC', 'SBTC Esports',    K('#e8502a', '#a8300e', '#f4efe6', '#e8502a', '#f4efe6'), WHITE, '#2a4fb8', 5, 4, 4, 3, 'zigzag', ['#e8502a', '#f4efe6', 'vert', 'star', '#1b1734', '#f6c21b']),
+  T_('SBTC', 'SBTC Esports',    K('#ec1c8e', '#a80f62', '#f4efe6', '#ec1c8e', '#f4efe6'), WHITE, '#2a4fb8', 5, 4, 4, 3, 'zigzag', ['#ec1c8e', '#ec1c8e', 'diag', 'rooster', '#f4efe6', '#ec1c8e']),
   T_('TF', 'Team Flash',        K('#d8262e', '#931419', '#1b1734', '#d8262e', '#f6c21b'), WHITE, '#f2a516', 5, 4, 3, 3, 'zigzag', ['#1b1734', '#d8262e', 'horz', 'bolt', '#d8262e', '#f6c21b']),
   T_('TS', 'Team Secret',       K('#2a2a34', '#16161c', '#2a2a34', '#2a2a34', '#f4efe6'), WHITE, '#e0559e', 4, 4, 5, 3, 'curve', ['#16161c', '#f4efe6', 'diag', 'eye', '#f4efe6', '#16161c']),
   T_('SGB', 'Saigon Buffalo',   K('#c81e2e', '#86101c', '#f6c21b', '#c81e2e', '#f6c21b'), WHITE, '#3fbf6a', 3, 5, 3, 4, 'rocket', ['#c81e2e', '#f6c21b', 'horz', 'horns', '#f4efe6', '#86101c']),
@@ -103,6 +103,7 @@ function flipped(c) { const f = cv(c.width, c.height), g = f.getContext('2d'); g
 /* ---------- team badges, drawn 24 x 16: a two-colour banner with an original pixel emblem ---------- */
 const ICONS = {
   crown: ['1001001', '1101011', '1111111', '1111111', '0111110', '0000000', '0000000'],
+  rooster: ['000001010', '100001110', '110011011', '111011110', '011101100', '011111100', '001111100', '000111000', '000101000'],
   star:  ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '1100011'],
   bolt:  ['0001110', '0011100', '0111000', '1111110', '0001100', '0011000', '0110000'],
   eye:   ['0000000', '0111110', '1100011', '1011101', '1100011', '0111110', '0000000'],
@@ -128,7 +129,8 @@ function flag(k) {
   else if (split === 'horz') { r(0, 11, 24, 5, b2); r(0, 0, 24, 2, b2); }
   else for (let y = 0; y < 16; y++) r(Math.round(24 - y * 1.5), y, 24, 1, b2);
   r(7, 3, 11, 11, plate); r(6, 4, 13, 9, plate); r(7, 13, 11, 1, shade(plate, .7)); r(18, 4, 1, 9, shade(plate, .7));
-  ICONS[icon].forEach((row, y) => [...row].forEach((v, x) => v === '1' && r(9 + x, 5 + y, 1, 1, ink)));
+  const ic = ICONS[icon], ox = 12 - (ic[0].length >> 1), oy = 8 - (ic.length >> 1);
+  ic.forEach((row, y) => [...row].forEach((v, x) => v === '1' && r(ox + x, oy + y, 1, 1, ink)));
   FLAGS[k] = c; return c;
 }
 function flagURL(k) {
