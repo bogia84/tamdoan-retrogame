@@ -666,9 +666,10 @@ function mount(host, opts) {
     if (down && !e.repeat && mode === 'title') {
       if (e.code === 'Digit1' || e.code === 'Enter') { e.preventDefault(); beginSelect(false); return; }
       if (e.code === 'Digit2') { e.preventDefault(); beginSelect(true); return; }
+      if (e.code === 'Digit3' || e.code === 'KeyF') { e.preventDefault(); beginSelect('friendly'); return; }
     }
     if (down && !e.repeat && (mode === 'bracket' || mode === 'result') && modeT > 12 && (e.code === 'Enter' || e.code === 'Space')) {
-      const b = ov.querySelector('[data-go]'); if (b) { e.preventDefault(); b.click(); } return;
+      const b = ov.querySelector('[data-default]') || ov.querySelector('[data-go]'); if (b) { e.preventDefault(); b.click(); } return;
     }
     const m = KEYS[e.code]; if (!m) return;
     if (mode !== 'play') return;
@@ -775,6 +776,8 @@ function mount(host, opts) {
     const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; snd.wake();
     const go = b.dataset.go;
     if (go === '1' || go === '2') beginSelect(go === '2');
+    else if (go === 'friendly') beginSelect('friendly');
+    else if (go.startsWith('lvl:')) { match.lvl = +go.slice(4); startMatch(); }
     else if (go.startsWith('pick:')) { const i = +go.slice(5); pick.cur[pick.who] = i; confirmPick(); }
     else if (go === 'kickoff') startMatch();
     else if (go === 'resume') togglePause();
@@ -783,7 +786,7 @@ function mount(host, opts) {
     else if (go === 'retry') startMatch();
     else if (go === 'newcup') beginSelect(false);
     else if (go === 'rematch') startMatch();
-    else if (go === 'teams') beginSelect(true);
+    else if (go === 'teams') beginSelect(match && !match.two ? 'friendly' : true);
   });
   ov.addEventListener('mouseover', e => {
     const b = e.target.closest('[data-go^="pick:"]'); if (!b || mode !== 'select') return;
@@ -801,31 +804,32 @@ function mount(host, opts) {
     mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null; music(118);
     show(`<div><h2 class="px sc-logo">SCRAMBLE<br>CUP</h2>
       <p class="sc-sub">Pick a VCS team, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.</p>
-      <div class="sc-btns"><button class="sc-btn" data-go="1">1P Cup run</button><button class="sc-btn alt" data-go="2">2P Versus</button></div>${KEYHELP}</div>`);
+      <div class="sc-btns"><button class="sc-btn" data-go="1">1P Cup run</button><button class="sc-btn" data-go="friendly">1P Friendly</button><button class="sc-btn alt" data-go="2">2P Versus</button></div>${KEYHELP}</div>`);
   }
   const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-  function beginSelect(two) {
+  function beginSelect(kind) {
+    const friendly = kind === 'friendly', two = !!kind;      // two pickers: 2P versus, or 1P picking a CPU opponent
     mode = 'select'; modeT = 0; st = posedState(); match = null;
-    pick = { two, who: 0, cur: [lastTeam, two ? (lastTeam + 1) % TEAMS.length : lastTeam], chosen: [-1, -1] };
+    pick = { two, friendly, who: 0, cur: [lastTeam, two ? (lastTeam + 1) % TEAMS.length : lastTeam], chosen: [-1, -1] };
     drawSelect();
   }
   function drawSelect() {
     const who = pick.who, cur = pick.cur[who], c = TEAMS[cur], S = SUPERS[c.sup];
-    const head = pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A TEAM` : `<b>PICK YOUR TEAM</b>`;
+    const head = pick.friendly ? (who ? `<b class="p2">PICK YOUR OPPONENT</b>` : `<b>PICK YOUR TEAM</b>`) : pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A TEAM` : `<b>PICK YOUR TEAM</b>`;
     show(`<div><h2 class="px sc-head">${head}</h2>
-      <div class="sc-grid" role="listbox" aria-label="Teams">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>1P</i>' : ''}</button>`).join('')}</div>
+      <div class="sc-grid" role="listbox" aria-label="Teams">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>' + (pick.friendly ? 'YOU' : '1P') + '</i>' : ''}</button>`).join('')}</div>
       <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>Super shot: ${S.name}</p><p>${c.squad.slice(0, 4).map(esc).join(', ')} · GK ${esc(c.squad[4])}</p></div>
         <div class="sc-stats"><span>Speed</span><span>${stars(c.spd)}</span><span>Shot</span><span>${stars(c.pow)}</span><span>Skill</span><span>${stars(c.tec)}</span><span>Keeper</span><span>${stars(c.gkS)}</span></div></div>
-      <p class="sc-sub sc-keys" style="margin:0">${who ? '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick' : '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick'} · <kbd>Esc</kbd> back</p></div>`);
+      <p class="sc-sub sc-keys" style="margin:0">${who && !pick.friendly ? '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick' : '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick'} · <kbd>Esc</kbd> back</p></div>`);
     const btn = ov.querySelector('.sc-flag.cur'); if (btn && btn.scrollIntoView && modeT > 0) btn.scrollIntoView({ block: 'nearest' });
   }
   function selectKey(e) {
-    const who = pick.who, two = pick.two;
+    const who = pick.friendly ? 0 : pick.who, at = pick.who;
     const p1 = { KeyW: -4, KeyS: 4, KeyA: -1, KeyD: 1 }, p2 = { ArrowUp: -4, ArrowDown: 4, ArrowLeft: -1, ArrowRight: 1 };
     let mv = who === 0 ? p1[e.code] : undefined; if (mv === undefined) mv = p2[e.code];
     if (mv !== undefined) {
       e.preventDefault();
-      const n = pick.cur[who] + mv; if (n >= 0 && n < TEAMS.length) { pick.cur[who] = n; snd.wake(); snd.move(); drawSelect(); }
+      const n = pick.cur[at] + mv; if (n >= 0 && n < TEAMS.length) { pick.cur[at] = n; snd.wake(); snd.move(); drawSelect(); }
       return;
     }
     const ok = e.code === 'Enter' || e.code === 'Space' || (who === 0 ? ['KeyJ', 'KeyK', 'KeyZ', 'KeyX'] : ['Period', 'Slash', 'Numpad1', 'Numpad2']).includes(e.code);
@@ -836,11 +840,21 @@ function mount(host, opts) {
     pick.chosen[pick.who] = pick.cur[pick.who];
     if (pick.who === 0) { lastTeam = pick.chosen[0]; try { localStorage.setItem('scrambleCupTeam', TEAMS[lastTeam].k); } catch (e) {} }
     if (pick.two && pick.who === 0) { pick.who = 1; drawSelect(); return; }
+    if (pick.friendly) { match = { a: pick.chosen[0], b: pick.chosen[1], two: false, round: -1, lvl: 1 }; showLevel(); return; }
     if (pick.two) { match = { a: pick.chosen[0], b: pick.chosen[1], two: true, round: -1 }; startMatch(); return; }
     const others = TEAMS.map((_, i) => i).filter(i => i !== pick.chosen[0]);
     for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
     cup = { team: pick.chosen[0], opps: others.slice(0, 3), round: 0 };
     showBracket();
+  }
+  function showLevel() {
+    mode = 'bracket'; modeT = 0;
+    const a = TEAMS[match.a], b = TEAMS[match.b];
+    show(`<div><h2 class="px sc-head"><b>FRIENDLY</b></h2>
+      <div class="sc-vs"><img src="${flagURL(a.k)}" alt="${esc(a.name)}"><b>VS</b><img src="${flagURL(b.k)}" alt="${esc(b.name)}"></div>
+      <p class="sc-sub">${esc(a.name)} against ${esc(b.name)}. How tough should the CPU be?</p>
+      <div class="sc-btns"><button class="sc-btn alt" data-go="lvl:0">Easy</button><button class="sc-btn" data-go="lvl:1" data-default>Normal</button><button class="sc-btn" style="background:#e0412c;color:#fff;box-shadow:0 4px 0 #7a160c" data-go="lvl:2">Hard</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+    const nb = ov.querySelector('[data-go="lvl:1"]'); if (nb) nb.focus();
   }
   function showBracket() {
     mode = 'bracket'; modeT = 0;
@@ -857,7 +871,7 @@ function mount(host, opts) {
   }
   function startMatch() {
     snd.wake(); music(146, .3, 'epic');
-    st = newMatch(match.a, match.b, match.two ? [0, 1] : [0, -1], Math.max(0, match.round));
+    st = newMatch(match.a, match.b, match.two ? [0, 1] : [0, -1], match.lvl !== undefined ? match.lvl : Math.max(0, match.round));
     held.forEach(h => Object.assign(h, mkHeld()));
     mode = 'play'; modeT = 0; paused = false; show('');
     kickoff(rng() < .5 ? 0 : 1, true);
@@ -876,10 +890,10 @@ function mount(host, opts) {
     mode = 'result'; modeT = 0; music(118, 3.2);
     const [A, B] = st.teams, sc = `<div class="sc-vs"><img src="${flagURL(A.c.k)}" alt="${esc(A.c.name)}"><b>${A.score} - ${B.score}</b><img src="${flagURL(B.c.k)}" alt="${esc(B.c.name)}"></div>`;
     const won = A.score > B.score, winner = won ? A.c.name : B.c.name;
-    if (match.two) {
+    if (match.two || match.round < 0) {
       show(`<div><h2 class="px sc-big">FULL TIME</h2>${sc}<p class="sc-sub">${esc(winner)} win${st.golden ? ' with a golden goal' : ''}!</p>
         <div class="sc-btns"><button class="sc-btn" data-go="rematch">Rematch</button><button class="sc-btn alt" data-go="teams">New teams</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
-      snd.win(); return;
+      if (match.two || won) snd.win(); else snd.lose(); return;
     }
     if (!won) {
       snd.lose();
@@ -1293,7 +1307,7 @@ function mount(host, opts) {
     const [A, B] = st.teams, playing = mode === 'play' || mode === 'result';
     const key = [mode, playing && A.c.k, playing && B.c.k, A.score, B.score, Math.floor(st.clock / MIN_FR), st.golden, Math.floor(A.meter), Math.floor(B.meter), cups, match && match.two].join('|');
     if (key === hudKey) return; hudKey = key;
-    KK.round.textContent = !playing ? 'Kick off' : match.two ? 'Versus' : ROUNDS[match.round];
+    KK.round.textContent = !playing ? 'Kick off' : match.two ? 'Versus' : match.round < 0 ? ['Friendly · Easy', 'Friendly · Normal', 'Friendly · Hard'][match.lvl] : ROUNDS[match.round];
     KK.fa.src = playing ? flagURL(A.c.k) : ''; KK.fb.src = playing ? flagURL(B.c.k) : '';
     KK.na.textContent = playing ? A.c.name : 'Pick a team'; KK.nb.textContent = playing ? B.c.name : '–';
     KK.ta.textContent = '1P'; KK.tb.textContent = match && match.two ? '2P' : 'CPU'; KK.tb.className = 'tag ' + (match && match.two ? 'p2' : 'cpu');
