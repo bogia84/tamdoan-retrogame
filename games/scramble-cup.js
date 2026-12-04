@@ -17,6 +17,8 @@ const WHITE = K('#f4efe6', '#c9c1dc', '#f4efe6', '#f4efe6', '#1b1734');
 const BLACK = K('#2a2a34', '#16161c', '#2a2a34', '#2a2a34', '#f4efe6');
 const VN = { skin: [0, 1, 1, 2], hair: [0, 0, 1, 0] };
 const T_ = (k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge) => Object.assign({ k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge }, VN);
+// squads: four outfield players, then the keeper
+const ROSTERS = {"GAM": "Ren Levi Optimus Slay Archie", "SBTC": "Baroibeo Violet Clear Celebrity Petland", "TF": "Bolt Spark Thunder Volt Static", "TS": "Shade Whisper Cipher Ghost Vault", "SGB": "Zeros Meliodas Naul BigKoro Palette", "CES": "Fang Howl Ember Brimstone Gate", "MVK": "Kati Seany Puddin Elio SiuLoong", "EVS": "YiJin Nova Comet Halo Orbit", "BOX": "Crate Parcel Ribbon Tape Lid", "TW": "Tide Krill Splash Coral Reef", "LX": "Killerqueen Velvet Gold Jewel Crown", "FCU": "Glitter Sparkle Bloom Charm Petal", "SGD": "Rex Raptor Tricera Bronto Fossil", "SGW": "Blade Shield Spear Valor Fortress", "CBC": "Byte Pixel Circuit Laser Firewall", "ZEN": "Lotus Koi Bamboo Monk Calm"};
 const TEAMS = [
   T_('GAM', 'GAM Esports',      K('#f6c21b', '#c4920a', '#1b1734', '#f6c21b', '#1b1734'), BLACK, '#3fbf6a', 4, 5, 4, 4, 'rocket', ['#1b1734', '#f6c21b', 'diag', 'crown', '#f6c21b', '#1b1734']),
   T_('SBTC', 'SBTC Esports',    K('#ec1c8e', '#a80f62', '#f4efe6', '#ec1c8e', '#f4efe6'), WHITE, '#2a4fb8', 5, 4, 4, 3, 'zigzag', ['#ec1c8e', '#ec1c8e', 'diag', 'rooster', '#f4efe6', '#ec1c8e']),
@@ -35,6 +37,7 @@ const TEAMS = [
   T_('CBC', 'Cybercore Esports', K('#1fa8a0', '#10706a', '#1b1734', '#1fa8a0', '#b8ff4a'), BLACK, '#e0559e', 4, 4, 5, 3, 'curve', ['#1b1734', '#1fa8a0', 'vert', 'gear', '#b8ff4a', '#1b1734']),
   T_('ZEN', 'Zen Esport',       K('#f4efe6', '#c9c1dc', '#1fa8a0', '#f4efe6', '#1fa8a0'), K('#1fa8a0', '#10706a', '#1fa8a0', '#1fa8a0', '#f4efe6'), '#f2a516', 4, 3, 5, 4, 'hop', ['#f4efe6', '#1fa8a0', 'horz', 'lotus', '#1fa8a0', '#f4efe6'])
 ];
+TEAMS.forEach(t => { t.squad = ROSTERS[t.k].split(' '); });
 const SUPERS = {
   rocket: { name: 'Comet Drive', col: '#ff7a2a', glow: '#f2d23a' },
   zigzag: { name: 'Thunder Zig', col: '#5ae0ff', glow: '#f4efe6' },
@@ -370,7 +373,7 @@ function mkTeam(side, ci, kit, human, lvl) {
   return { side, ci, c: TEAMS[ci], kit, dir: side ? -1 : 1, score: 0, meter: 0, human, lvl: human >= 0 ? 1 : lvl, ctrl: null, chaser: null, second: null };
 }
 function mkPlayer(T, i) {
-  const p = { T, i, role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
+  const p = { T, i, name: T.c.squad[i ? i - 1 : 4], role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
     tackleCd: 0, holdT: 0, aimY: 0, airShot: 0 };
   p.L = makeLook(T, i);
   return p;
@@ -477,6 +480,12 @@ function render(g, st) {
     if (p.state === 'down') for (let i = 0; i < 3; i++) { const a = st.frame * .12 + i * 2.1; r(Math.round(x + (left ? 12 : -12) + Math.cos(a) * 6), Math.round(p.y - 16 + Math.sin(a) * 2), 2, 2, i % 2 ? '#f2d23a' : '#ffffff'); }
   }
   if (!ballDone) drawBall(g, st, cam);
+  // name tags: the ball carrier, and each human's player
+  if (st.sub !== 'pose') for (const p of st.players) {
+    if (p !== st.ball.owner && !(st.teams[p.T.side].human >= 0 && p === p.T.ctrl)) continue;
+    const nm = p.name.toUpperCase(), x = Math.round(p.x - cam - textW(nm) / 2);
+    textO(g, nm, x, Math.round(p.y) + 3, p === st.ball.owner ? '#f2d23a' : '#f4efe6');
+  }
   // control markers over the human-controlled players
   st.teams.forEach(T => {
     const p = T.ctrl; if (!p || T.human < 0 || st.sub === 'pose') return;
@@ -805,7 +814,7 @@ function mount(host, opts) {
     const head = pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A TEAM` : `<b>PICK YOUR TEAM</b>`;
     show(`<div><h2 class="px sc-head">${head}</h2>
       <div class="sc-grid" role="listbox" aria-label="Teams">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>1P</i>' : ''}</button>`).join('')}</div>
-      <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>Super shot: ${S.name}</p></div>
+      <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>Super shot: ${S.name}</p><p>${c.squad.slice(0, 4).map(esc).join(', ')} · GK ${esc(c.squad[4])}</p></div>
         <div class="sc-stats"><span>Speed</span><span>${stars(c.spd)}</span><span>Shot</span><span>${stars(c.pow)}</span><span>Skill</span><span>${stars(c.tec)}</span><span>Keeper</span><span>${stars(c.gkS)}</span></div></div>
       <p class="sc-sub sc-keys" style="margin:0">${who ? '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick' : '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick'} · <kbd>Esc</kbd> back</p></div>`);
     const btn = ov.querySelector('.sc-flag.cur'); if (btn && btn.scrollIntoView && modeT > 0) btn.scrollIntoView({ block: 'nearest' });
@@ -1228,9 +1237,12 @@ function mount(host, opts) {
     }
   }
   function goal(T) {
+    st.lastScorer = st.ball.last;
     T.score++; st.scorer = T; st.sub = 'goal'; st.subT = 150; st.shake = 10;
     const b = st.ball; if (b.owner) { b.owner = null; b.vx = T.dir * 2; } b.sup = null;
-    banner('GOAL!', '#f2a516', `${st.teams[0].c.k} ${st.teams[0].score} - ${st.teams[1].score} ${st.teams[1].c.k}`, 130, true);
+    const by = st.ball.last, who = by && by.T === T ? by.name.toUpperCase() : 'OWN GOAL';
+    banner('GOAL!', '#f2a516', by && by.T === T ? who + ' SCORES' : 'OWN GOAL', 130, true);
+    goalMsg(by && by.T === T ? `${by.name} scores for ${T.c.name}!` : `Own goal! ${T.c.name} take it.`);
     const kit = T.kit;
     for (let i = 0; i < 40; i++) st.fx.push({ kind: 'conf', x: b.x + (rng() - .5) * 30, y: b.y, z: 10 + rng() * 20, vx: (rng() - .5) * 3 - T.dir * 1.5, vz: 1 + rng() * 3, t: 0, col: [kit.s, kit.tr, '#f4efe6', '#f2d23a'][i % 4] });
     snd.goal(); musicHold(2.4);
@@ -1275,6 +1287,7 @@ function mount(host, opts) {
 
   /* hud */
   let msgT = 0;
+  function goalMsg(m) { KK.msg.textContent = m; msgT = 240; }
   function hud() {
     if (msgT > 0 && --msgT === 0) KK.msg.textContent = '';
     const [A, B] = st.teams, playing = mode === 'play' || mode === 'result';
