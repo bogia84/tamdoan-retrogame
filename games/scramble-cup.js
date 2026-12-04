@@ -10,26 +10,30 @@ const MIN_FR = 80;                                         // frames per match m
 const INK = '#0b0a16';
 const ROUNDS = ['Quarter-final', 'Semi-final', 'Final'];
 
-/* ---------- the 16 countries: kit colours, flag, strengths and super shot ---------- */
+/* ---------- the 16 VCS-inspired teams: kit colours, badge, strengths and super shot ----------
+   Team names nod to Vietnam's League of Legends scene; every badge is an original pixel emblem drawn here, not a club logo. */
 const K = (s, sd, sh, so, tr, stripes) => ({ s, sd, sh, so, tr, stripes: !!stripes });
-const WHITE = K('#f4efe6', '#c9c1dc', '#f4efe6', '#f4efe6', '#e0302c');
+const WHITE = K('#f4efe6', '#c9c1dc', '#f4efe6', '#f4efe6', '#1b1734');
+const BLACK = K('#2a2a34', '#16161c', '#2a2a34', '#2a2a34', '#f4efe6');
+const VN = { skin: [0, 1, 1, 2], hair: [0, 0, 1, 0] };
+const T_ = (k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge) => Object.assign({ k, name, kit, away, gk, spd, pow, tec, gkS, sup, badge }, VN);
 const TEAMS = [
-  { k: 'VNM', name: 'Vietnam',     kit: K('#e0302c', '#9e1a16', '#e0302c', '#e0302c', '#f2d23a'), away: K('#f4efe6', '#c9c1dc', '#f4efe6', '#f4efe6', '#e0302c'), gk: '#3fbf6a', spd: 5, pow: 3, tec: 4, gkS: 3, sup: 'zigzag', skin: [1, 1, 2], hair: [0, 0, 1] },
-  { k: 'JPN', name: 'Japan',       kit: K('#2a4fb8', '#18307a', '#f4efe6', '#2a4fb8', '#e0302c'), away: WHITE, gk: '#f2a516', spd: 4, pow: 3, tec: 5, gkS: 3, sup: 'curve', skin: [0, 1], hair: [0, 0, 1] },
-  { k: 'KOR', name: 'South Korea', kit: K('#e0302c', '#9e1a16', '#1b1734', '#e0302c', '#f4efe6'), away: WHITE, gk: '#3fbf6a', spd: 4, pow: 4, tec: 3, gkS: 3, sup: 'rocket', skin: [0, 1], hair: [0, 0, 1] },
-  { k: 'THA', name: 'Thailand',    kit: K('#2a4fb8', '#18307a', '#2a4fb8', '#2a4fb8', '#e0302c'), away: WHITE, gk: '#f2a516', spd: 5, pow: 3, tec: 4, gkS: 2, sup: 'hop', skin: [1, 2], hair: [0, 0, 1] },
-  { k: 'BRA', name: 'Brazil',      kit: K('#f6d32b', '#c49a10', '#2a4fb8', '#f4efe6', '#2a9d4a'), away: K('#2a4fb8', '#18307a', '#f4efe6', '#2a4fb8', '#f6d32b'), gk: '#5a5a6e', spd: 4, pow: 4, tec: 5, gkS: 3, sup: 'curve', skin: [1, 2, 3, 4], hair: [0, 1, 0, 3] },
-  { k: 'ARG', name: 'Argentina',   kit: K('#8cc8f0', '#4f8fc0', '#1b1734', '#f4efe6', '#f4efe6', 1), away: K('#2a2c6e', '#17184a', '#2a2c6e', '#2a2c6e', '#8cc8f0'), gk: '#3fbf6a', spd: 4, pow: 4, tec: 5, gkS: 3, sup: 'zigzag', skin: [0, 1, 2], hair: [0, 1, 2] },
-  { k: 'MEX', name: 'Mexico',      kit: K('#1f8a4c', '#11592f', '#f4efe6', '#e0302c', '#f4efe6'), away: WHITE, gk: '#f2a516', spd: 4, pow: 3, tec: 4, gkS: 4, sup: 'hop', skin: [1, 2, 3], hair: [0, 0, 1] },
-  { k: 'USA', name: 'USA',         kit: K('#f4efe6', '#c9c1dc', '#22306e', '#f4efe6', '#e0302c'), away: K('#22306e', '#141c46', '#22306e', '#22306e', '#e0302c'), gk: '#3fbf6a', spd: 4, pow: 4, tec: 3, gkS: 3, sup: 'rocket', skin: [0, 2, 3, 4], hair: [0, 1, 3, 4] },
-  { k: 'FRA', name: 'France',      kit: K('#22306e', '#141c46', '#f4efe6', '#e0302c', '#f4efe6'), away: WHITE, gk: '#f2a516', spd: 5, pow: 4, tec: 4, gkS: 3, sup: 'rocket', skin: [0, 2, 3, 4], hair: [0, 1, 0, 2] },
-  { k: 'GER', name: 'Germany',     kit: K('#f4efe6', '#c9c1dc', '#1b1734', '#f4efe6', '#1b1734'), away: K('#2a2a34', '#16161c', '#2a2a34', '#2a2a34', '#e0302c'), gk: '#3fbf6a', spd: 3, pow: 5, tec: 4, gkS: 4, sup: 'rocket', skin: [0, 1, 3], hair: [1, 3, 2] },
-  { k: 'ENG', name: 'England',     kit: K('#f4efe6', '#c9c1dc', '#22306e', '#f4efe6', '#e0302c'), away: K('#d8262e', '#931419', '#d8262e', '#d8262e', '#f4efe6'), gk: '#f2d23a', spd: 4, pow: 4, tec: 3, gkS: 4, sup: 'hop', skin: [0, 1, 3, 4], hair: [1, 3, 4, 0] },
-  { k: 'ESP', name: 'Spain',       kit: K('#d8262e', '#931419', '#22306e', '#22306e', '#f2d23a'), away: K('#f2d23a', '#c49a10', '#f2d23a', '#f2d23a', '#d8262e'), gk: '#3fbf6a', spd: 3, pow: 3, tec: 5, gkS: 4, sup: 'curve', skin: [0, 1, 2], hair: [0, 1, 2] },
-  { k: 'ITA', name: 'Italy',       kit: K('#2d6fd6', '#1a4596', '#f4efe6', '#2d6fd6', '#f2d23a'), away: WHITE, gk: '#5a5a6e', spd: 3, pow: 4, tec: 4, gkS: 5, sup: 'curve', skin: [0, 1, 2], hair: [0, 1, 0] },
-  { k: 'NGA', name: 'Nigeria',     kit: K('#2a9d4a', '#176630', '#2a9d4a', '#2a9d4a', '#f4efe6'), away: WHITE, gk: '#f2a516', spd: 5, pow: 4, tec: 3, gkS: 3, sup: 'zigzag', skin: [3, 4], hair: [0, 0] },
-  { k: 'NED', name: 'Netherlands', kit: K('#f27a16', '#b04f06', '#f27a16', '#f27a16', '#1b1734'), away: K('#22306e', '#141c46', '#22306e', '#22306e', '#f27a16'), gk: '#3fbf6a', spd: 4, pow: 4, tec: 4, gkS: 3, sup: 'hop', skin: [0, 1, 3], hair: [3, 1, 4] },
-  { k: 'POR', name: 'Portugal',    kit: K('#b81c2e', '#7a0f1c', '#1f6a3a', '#b81c2e', '#f2d23a'), away: WHITE, gk: '#5a5a6e', spd: 4, pow: 5, tec: 4, gkS: 3, sup: 'zigzag', skin: [1, 2, 3], hair: [0, 1, 0] }
+  T_('GAM', 'GAM Esports',      K('#f6c21b', '#c4920a', '#1b1734', '#f6c21b', '#1b1734'), BLACK, '#3fbf6a', 4, 5, 4, 4, 'rocket', ['#1b1734', '#f6c21b', 'diag', 'crown', '#f6c21b', '#1b1734']),
+  T_('SBTC', 'SBTC Esports',    K('#e8502a', '#a8300e', '#f4efe6', '#e8502a', '#f4efe6'), WHITE, '#2a4fb8', 5, 4, 4, 3, 'zigzag', ['#e8502a', '#f4efe6', 'vert', 'star', '#1b1734', '#f6c21b']),
+  T_('TF', 'Team Flash',        K('#d8262e', '#931419', '#1b1734', '#d8262e', '#f6c21b'), WHITE, '#f2a516', 5, 4, 3, 3, 'zigzag', ['#1b1734', '#d8262e', 'horz', 'bolt', '#d8262e', '#f6c21b']),
+  T_('TS', 'Team Secret',       K('#2a2a34', '#16161c', '#2a2a34', '#2a2a34', '#f4efe6'), WHITE, '#e0559e', 4, 4, 5, 3, 'curve', ['#16161c', '#f4efe6', 'diag', 'eye', '#f4efe6', '#16161c']),
+  T_('SGB', 'Saigon Buffalo',   K('#c81e2e', '#86101c', '#f6c21b', '#c81e2e', '#f6c21b'), WHITE, '#3fbf6a', 3, 5, 3, 4, 'rocket', ['#c81e2e', '#f6c21b', 'horz', 'horns', '#f4efe6', '#86101c']),
+  T_('CES', 'CERBERUS Esports', K('#3a3440', '#221e28', '#1b1734', '#3a3440', '#e0302c'), WHITE, '#f2a516', 4, 4, 4, 3, 'hop', ['#3a3440', '#e0302c', 'vert', 'paw', '#e0302c', '#f4efe6']),
+  T_('MVK', 'MVK Esports',      K('#2a4fb8', '#18307a', '#f4efe6', '#2a4fb8', '#f4efe6'), WHITE, '#f2a516', 4, 4, 4, 5, 'rocket', ['#2a4fb8', '#f4efe6', 'diag', 'axe', '#c9c1dc', '#18307a']),
+  T_('EVS', 'EVOS Esports',     K('#22306e', '#141c46', '#22306e', '#5ae0ff', '#5ae0ff'), WHITE, '#3fbf6a', 5, 3, 4, 3, 'curve', ['#22306e', '#5ae0ff', 'horz', 'wing', '#5ae0ff', '#22306e']),
+  T_('BOX', 'Box Gaming',       K('#f27a16', '#b04f06', '#1b1734', '#f27a16', '#1b1734'), BLACK, '#2a4fb8', 4, 4, 3, 4, 'hop', ['#f27a16', '#1b1734', 'vert', 'box', '#1b1734', '#f27a16']),
+  T_('TW', 'Team Whales',       K('#2d8fe0', '#1a5ea0', '#f4efe6', '#2d8fe0', '#f4efe6'), WHITE, '#f2a516', 3, 4, 5, 4, 'curve', ['#1a5ea0', '#8cc8f0', 'horz', 'whale', '#f4efe6', '#1a5ea0']),
+  T_('LX', 'Luxury Esports',    K('#6a3ab8', '#43207a', '#1b1734', '#6a3ab8', '#f6c21b'), WHITE, '#3fbf6a', 4, 3, 5, 3, 'zigzag', ['#43207a', '#f6c21b', 'diag', 'gem', '#f6c21b', '#43207a']),
+  T_('FCU', 'Fancy United',     K('#e0559e', '#9e2a66', '#f4efe6', '#e0559e', '#f4efe6'), WHITE, '#2a4fb8', 5, 3, 4, 3, 'hop', ['#e0559e', '#f4efe6', 'vert', 'heart', '#f4efe6', '#e0559e']),
+  T_('SGD', 'Saigon Dino',      K('#2a9d4a', '#176630', '#1b1734', '#2a9d4a', '#f6c21b'), WHITE, '#f2a516', 3, 5, 3, 4, 'rocket', ['#176630', '#b8ff4a', 'horz', 'dino', '#b8ff4a', '#176630']),
+  T_('SGW', 'Saigon Warriors',  K('#8a1a2a', '#5a0e1a', '#8a1a2a', '#f6c21b', '#f6c21b'), WHITE, '#3fbf6a', 4, 5, 4, 3, 'zigzag', ['#8a1a2a', '#f6c21b', 'diag', 'sword', '#f6c21b', '#5a0e1a']),
+  T_('CBC', 'Cybercore Esports', K('#1fa8a0', '#10706a', '#1b1734', '#1fa8a0', '#b8ff4a'), BLACK, '#e0559e', 4, 4, 5, 3, 'curve', ['#1b1734', '#1fa8a0', 'vert', 'gear', '#b8ff4a', '#1b1734']),
+  T_('ZEN', 'Zen Esport',       K('#f4efe6', '#c9c1dc', '#1fa8a0', '#f4efe6', '#1fa8a0'), K('#1fa8a0', '#10706a', '#1fa8a0', '#1fa8a0', '#f4efe6'), '#f2a516', 4, 3, 5, 4, 'hop', ['#f4efe6', '#1fa8a0', 'horz', 'lotus', '#1fa8a0', '#f4efe6'])
 ];
 const SUPERS = {
   rocket: { name: 'Comet Drive', col: '#ff7a2a', glow: '#f2d23a' },
@@ -96,50 +100,35 @@ function outline(c) {
 }
 function flipped(c) { const f = cv(c.width, c.height), g = f.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return f; }
 
-/* ---------- flags, drawn 24 x 16 ---------- */
+/* ---------- team badges, drawn 24 x 16: a two-colour banner with an original pixel emblem ---------- */
+const ICONS = {
+  crown: ['1001001', '1101011', '1111111', '1111111', '0111110', '0000000', '0000000'],
+  star:  ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '1100011'],
+  bolt:  ['0001110', '0011100', '0111000', '1111110', '0001100', '0011000', '0110000'],
+  eye:   ['0000000', '0111110', '1100011', '1011101', '1100011', '0111110', '0000000'],
+  horns: ['1000001', '1100011', '0111110', '0101010', '0111110', '0011100', '0001000'],
+  paw:   ['1010101', '1010101', '0000000', '0111110', '1111111', '0111110', '0000000'],
+  axe:   ['0111000', '1111100', '1111111', '1111100', '0111010', '0000001', '0000000'],
+  wing:  ['1000000', '1100000', '1110000', '1111110', '0111111', '0011110', '0001100'],
+  box:   ['1111111', '1000001', '1111111', '1010101', '1000001', '1000001', '1111111'],
+  whale: ['0000010', '0000101', '1110010', '1111110', '1101111', '0111110', '0000000'],
+  gem:   ['0011100', '0111110', '1111111', '0111110', '0011100', '0001000', '0000000'],
+  heart: ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000', '0000000'],
+  dino:  ['0010100', '0111110', '1101111', '1111111', '0111111', '0110110', '0110110'],
+  sword: ['0000011', '0000111', '0001110', '1011100', '0111000', '0110000', '1001000'],
+  gear:  ['0101010', '1111111', '0110110', '1100011', '0110110', '1111111', '0101010'],
+  lotus: ['0001000', '0011100', '1011101', '1111111', '0111110', '0011100', '0000000']
+};
 const FLAGS = {}, FLAGURL = {};
 function flag(k) {
   if (FLAGS[k]) return FLAGS[k];
-  const c = cv(24, 16), [g, r] = pen(c);
-  const disc = (cx, cy, rad, col, half) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) { const dx = x + .5 - cx, dy = y + .5 - cy; if (dx * dx + dy * dy <= rad * rad && (!half || (half < 0 ? dy < 0 : dy >= 0))) r(x, y, 1, 1, col); } };
-  const vert = (a, b, d) => { r(0, 0, 8, 16, a); r(8, 0, 8, 16, b); r(16, 0, 8, 16, d); };
-  const horz = (a, b, d) => { r(0, 0, 24, 5, a); r(0, 5, 24, 6, b); r(0, 11, 24, 5, d); };
-  switch (k) {
-    case 'VNM': {
-      r(0, 0, 24, 16, '#da251d');
-      ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '1100011'].forEach((row, y) => [...row].forEach((v, x) => v === '1' && r(9 + x, 4 + y, 1, 1, '#ffdd00')));
-      break;
-    }
-    case 'JPN': r(0, 0, 24, 16, '#ffffff'); disc(12, 8, 4.8, '#bc002d'); break;
-    case 'KOR':
-      r(0, 0, 24, 16, '#ffffff'); disc(12, 8, 4.4, '#cd2e3a', -1); disc(12, 8, 4.4, '#0047a0', 1);
-      for (const [x, y] of [[3, 2], [19, 2], [3, 12], [19, 12]]) { r(x, y, 3, 1, '#000'); r(x, y + 2, 3, 1, '#000'); }
-      break;
-    case 'THA': r(0, 0, 24, 16, '#a51931'); r(0, 3, 24, 10, '#f4f5f8'); r(0, 5, 24, 6, '#2d2a4a'); break;
-    case 'BRA':
-      r(0, 0, 24, 16, '#009c3b');
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) if (Math.abs(x + .5 - 12) / 10.5 + Math.abs(y + .5 - 8) / 6.6 <= 1) r(x, y, 1, 1, '#ffdf00');
-      disc(12, 8, 3.7, '#002776'); r(9, 8, 6, 1, '#ffffff');
-      break;
-    case 'ARG': r(0, 0, 24, 16, '#74acdf'); r(0, 5, 24, 6, '#ffffff'); r(11, 7, 2, 2, '#f6b40e'); r(10, 8, 4, 1, '#f6b40e'); r(11, 6, 2, 4, '#f6b40e'); break;
-    case 'MEX': vert('#006847', '#ffffff', '#ce1126'); r(11, 6, 2, 3, '#8a5a2a'); r(10, 9, 4, 1, '#2a9d4a'); break;
-    case 'USA':
-      for (let y = 0; y < 16; y++) r(0, y, 24, 1, Math.floor(y * 13 / 16) % 2 ? '#ffffff' : '#b22234');
-      r(0, 0, 11, 9, '#3c3b6e');
-      for (let y = 1; y < 9; y += 2) for (let x = 1 + (y % 4 === 3 ? 1 : 0); x < 11; x += 2) r(x, y, 1, 1, '#ffffff');
-      break;
-    case 'FRA': vert('#0055a4', '#ffffff', '#ef4135'); break;
-    case 'GER': horz('#000000', '#dd0000', '#ffce00'); break;
-    case 'ENG': r(0, 0, 24, 16, '#ffffff'); r(10, 0, 4, 16, '#ce1124'); r(0, 6, 24, 4, '#ce1124'); break;
-    case 'ESP': r(0, 0, 24, 16, '#c60b1e'); r(0, 4, 24, 8, '#ffc400'); r(5, 6, 3, 4, '#ad1519'); r(5, 6, 3, 1, '#c8a040'); break;
-    case 'ITA': vert('#009246', '#ffffff', '#ce2b37'); break;
-    case 'NGA': vert('#008751', '#ffffff', '#008751'); break;
-    case 'NED': horz('#ae1c28', '#ffffff', '#21468b'); break;
-    case 'POR':
-      r(0, 0, 24, 16, '#ff0000'); r(0, 0, 9, 16, '#006600');
-      disc(9, 8, 3.6, '#ffe000'); disc(9, 8, 2.4, '#ff0000'); r(8, 7, 2, 3, '#ffffff');
-      break;
-  }
+  const c = cv(24, 16), [g, r] = pen(c), t = TEAMS.find(x => x.k === k), [b1, b2, split, icon, plate, ink] = t.badge;
+  r(0, 0, 24, 16, b1);
+  if (split === 'vert') r(12, 0, 12, 16, b2);
+  else if (split === 'horz') { r(0, 11, 24, 5, b2); r(0, 0, 24, 2, b2); }
+  else for (let y = 0; y < 16; y++) r(Math.round(24 - y * 1.5), y, 24, 1, b2);
+  r(7, 3, 11, 11, plate); r(6, 4, 13, 9, plate); r(7, 13, 11, 1, shade(plate, .7)); r(18, 4, 1, 9, shade(plate, .7));
+  ICONS[icon].forEach((row, y) => [...row].forEach((v, x) => v === '1' && r(9 + x, 5 + y, 1, 1, ink)));
   FLAGS[k] = c; return c;
 }
 function flagURL(k) {
@@ -362,10 +351,12 @@ function Sound() {
   api.ctx = () => (ac && !api.muted ? ac : null);
   // scheduled voices for the music (absolute audio-clock times)
   api.at = (t, f, dur, type, vol, slide) => { if (!ac || api.muted) return; tone(f, dur, type, vol, slide, Math.max(0, t - ac.currentTime)); };
-  api.drum = (t, kind) => {
+  api.drum = (t, kind, tf) => {
     if (!ac || api.muted) return; const w = Math.max(0, t - ac.currentTime);
     if (kind === 'kick') tone(110, .09, 'sine', .14, -70, w);
     else if (kind === 'snare') noise(.07, .07, 3000, 900, w);
+    else if (kind === 'crash') noise(1.1, .06, 9000, 2500, w);
+    else if (kind === 'tom') tone(tf || 160, .14, 'sine', .14, -50, w);
     else noise(.025, .025, 7000, 4000, w);
   };
   api.close = () => { try { ac && ac.close(); } catch (e) {} ac = null; };
@@ -406,7 +397,7 @@ function placeKickoff(st, kt) {
 }
 // a still scene for the title screen and the shelf cartridge
 function posedState() {
-  const st = newMatch(4, 1, [-1, -1], 1);
+  const st = newMatch(0, 1, [-1, -1], 1);
   placeKickoff(st, 0);
   st.sub = 'pose'; st.clock = 63 * MIN_FR;
   st.teams[0].score = 2; st.teams[1].score = 1; st.teams[0].meter = 100; st.teams[1].meter = 40;
@@ -697,7 +688,7 @@ function mount(host, opts) {
   const muteBtn = host.querySelector('[data-a="mute"]');
   muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; muteBtn.textContent = snd.muted ? 'Sound off' : 'Sound on'; });
 
-  /* background music: a goofy oom-pah march, generated note by note */
+  /* background music: a goofy oom-pah march for the menus, generated note by note */
   const NOTE = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 440 * Math.pow(2, ({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12); };
   const tune = str => str.trim().split(/\s+/);
   const MEL = tune(`
@@ -708,6 +699,34 @@ function mount(host, opts) {
   const CHORDS = ['C', 'F', 'G', 'C', 'C', 'F', 'G', 'C'];
   const ROOT = { C: ['C3', 'G2'], F: ['F2', 'C3'], G: ['G2', 'D3'] };
   const STAB = { C: ['E4', 'G4'], F: ['F4', 'A4'], G: ['D4', 'B4'] };
+  // the match theme: a driving, heroic stadium anthem in A minor
+  const EPIC = tune(`
+    A4 - - - E5 - - - A5 - G5 - E5 - - -   F5 - - - E5 - D5 - C5 - - - A4 - - -
+    G4 - C5 - E5 - G5 - - - E5 - G5 - C6 -  B5 - - - A5 - G5 - D5 - - - - - - -
+    A5 - - - - - E5 - A5 - B5 - C6 - - -    A5 - - - G5 - F5 - E5 - - - C5 - - -
+    D5 - - - G5 - - - B5 - - - D6 - - -     G#5 - - - - - - - B5 - - - E5 - . .`);
+  const EPIC_CH = ['A', 'F', 'C', 'G', 'A', 'F', 'G', 'E'];
+  const EPIC_ROOT = { A: 'A2', F: 'F2', C: 'C3', G: 'G2', E: 'E2' };
+  const FIFTH = f => f * 1.4983;
+  function epicStep(t, i, sp, pass) {
+    const bar = i >> 4, s16 = i & 15, ch = EPIC_CH[bar], root = NOTE(EPIC_ROOT[ch]);
+    const n = EPIC[i];
+    if (pass && n !== '.' && n !== '-') {                                                  // the heroic lead comes in on the second pass
+      let len = 1; while (EPIC[(i + len) % 128] === '-') len++;
+      const f = NOTE(n), d = sp * len * .92;
+      snd.at(t, f, d, 'square', .032, 0); snd.at(t, f / 2, d, 'sawtooth', .018, 0);       // brass: square lead doubled an octave down
+      if (len >= 4) snd.at(t + sp * 2, f * 1.006, d - sp * 2, 'square', .012, 0);           // a little chorus on long notes
+    }
+    if (!pass && (s16 === 0 || s16 === 6 || s16 === 8 || s16 === 14)) [root * 4, FIFTH(root * 4)].forEach(f => snd.at(t, f, sp * 1.6, 'sawtooth', .016, 0));  // build-up stabs
+    snd.at(t, s16 % 2 ? root * 2 : root, sp * .8, 'sawtooth', .03, 0);                    // driving 16th bass
+    if (s16 === 0) { [root * 2, FIFTH(root * 2), root * 4].forEach(f => snd.at(t, f, sp * 15, 'sawtooth', .012, 0)); }       // power-chord pad
+    if (s16 === 0 || s16 === 6 || s16 === 8 || s16 === 11) snd.drum(t, 'kick');
+    if (s16 === 4 || s16 === 12) snd.drum(t, 'snare');
+    else if (s16 % 2 === 0) snd.drum(t, 'hat');
+    if (i === 0) snd.drum(t, 'crash');
+    if (bar === 7 && s16 >= 12) snd.drum(t, 'tom', [220, 180, 150, 120][s16 - 12]);            // tom fill into the loop
+  }
+  let mSong = 'march';
   let mOn = true, mTempo = 0, mStep = 0, mNext = 0, mHold = 0, mTimer = 0;
   try { mOn = localStorage.getItem('scrambleCupMusic') !== 'off'; } catch (e) {}
   snd.musicTick = () => {
@@ -716,6 +735,7 @@ function mount(host, opts) {
     if (mNext < ac.currentTime) mNext = Math.max(ac.currentTime + .05, mHold);
     while (mNext < ac.currentTime + .15) {
       const i = mStep % 128, bar = i >> 4, s16 = i & 15, pass = Math.floor(mStep / 128) % 2, t = mNext, ch = CHORDS[bar];
+      if (mSong === 'epic') { epicStep(t, i, sp, mStep >= 128); mStep++; mNext += sp; continue; }
       const n = MEL[i];
       if (n !== '.' && n !== '-') {
         let len = 1; while (MEL[(i + len) % 128] === '-') len++;
@@ -729,9 +749,9 @@ function mount(host, opts) {
       mStep++; mNext += sp;
     }
   };
-  function music(tempo, delay) {
-    const ac = snd.ctx();
-    if (tempo !== mTempo) { mTempo = tempo; mStep = 0; }
+  function music(tempo, delay, song) {
+    const ac = snd.ctx(); song = song || 'march';
+    if (tempo !== mTempo || song !== mSong) { mTempo = tempo; mSong = song; mStep = song === 'epic' && mTempo > 150 ? 128 : 0; }
     mHold = ac ? ac.currentTime + (delay || 0) : 0; mNext = mHold;
   }
   function musicHold(sec) { const ac = snd.ctx(); if (ac) { mHold = ac.currentTime + sec; mNext = mHold; } }
@@ -769,7 +789,7 @@ function mount(host, opts) {
   function toTitle() {
     mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null; music(118);
     show(`<div><h2 class="px sc-logo">SCRAMBLE<br>CUP</h2>
-      <p class="sc-sub">Pick a country, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.</p>
+      <p class="sc-sub">Pick a VCS team, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.</p>
       <div class="sc-btns"><button class="sc-btn" data-go="1">1P Cup run</button><button class="sc-btn alt" data-go="2">2P Versus</button></div>${KEYHELP}</div>`);
   }
   const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -780,9 +800,9 @@ function mount(host, opts) {
   }
   function drawSelect() {
     const who = pick.who, cur = pick.cur[who], c = TEAMS[cur], S = SUPERS[c.sup];
-    const head = pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A COUNTRY` : `<b>PICK YOUR COUNTRY</b>`;
+    const head = pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A TEAM` : `<b>PICK YOUR TEAM</b>`;
     show(`<div><h2 class="px sc-head">${head}</h2>
-      <div class="sc-grid" role="listbox" aria-label="Countries">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>1P</i>' : ''}</button>`).join('')}</div>
+      <div class="sc-grid" role="listbox" aria-label="Teams">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>1P</i>' : ''}</button>`).join('')}</div>
       <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>Super shot: ${S.name}</p></div>
         <div class="sc-stats"><span>Speed</span><span>${stars(c.spd)}</span><span>Shot</span><span>${stars(c.pow)}</span><span>Skill</span><span>${stars(c.tec)}</span><span>Keeper</span><span>${stars(c.gkS)}</span></div></div>
       <p class="sc-sub sc-keys" style="margin:0">${who ? '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick' : '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick'} · <kbd>Esc</kbd> back</p></div>`);
@@ -825,7 +845,7 @@ function mount(host, opts) {
       <div class="sc-btns"><button class="sc-btn" data-go="kickoff">Kick off</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
   }
   function startMatch() {
-    snd.wake(); music(140, .3);
+    snd.wake(); music(146, .3, 'epic');
     st = newMatch(match.a, match.b, match.two ? [0, 1] : [0, -1], Math.max(0, match.round));
     held.forEach(h => Object.assign(h, mkHeld()));
     mode = 'play'; modeT = 0; paused = false; show('');
@@ -833,7 +853,7 @@ function mount(host, opts) {
   }
   function kickoff(kt, first) {
     placeKickoff(st, kt); st.sub = 'ready'; st.subT = first ? 80 : 60;
-    banner(first ? 'KICK OFF' : st.golden ? 'GOLDEN GOAL' : 'KICK OFF', st.golden ? '#ff6ac8' : '#f2a516', first ? `${st.teams[0].c.name} v ${st.teams[1].c.name}`.toUpperCase().replace(/[^A-Z0-9 ]/g, '') : '', 70);
+    banner(first ? 'KICK OFF' : st.golden ? 'GOLDEN GOAL' : 'KICK OFF', st.golden ? '#ff6ac8' : '#f2a516', first ? `${st.teams[0].c.k} V ${st.teams[1].c.k}` : '', 70);
   }
   function banner(s, col, sub, t, flash) { st.banner = { s, col, sub: sub || '', t: t || 90, max: t || 90, flash }; }
   function togglePause() {
@@ -1237,7 +1257,7 @@ function mount(host, opts) {
       st.clock++;
       if (!st.golden && st.clock >= 90 * MIN_FR) {
         const [A, B] = st.teams;
-        if (A.score === B.score) { st.golden = true; snd.whistle(2); music(164, 1); kickoff(rng() < .5 ? 0 : 1); banner('GOLDEN GOAL', '#ff6ac8', 'NEXT GOAL WINS', 90); }
+        if (A.score === B.score) { st.golden = true; snd.whistle(2); music(162, 1, 'epic'); kickoff(rng() < .5 ? 0 : 1); banner('GOLDEN GOAL', '#ff6ac8', 'NEXT GOAL WINS', 90); }
         else { st.sub = 'end'; st.subT = 110; st.scorer = A.score > B.score ? A : B; snd.whistle(3); banner('FULL TIME', '#5ae0ff', '', 110); }
       }
     } else if (st.sub === 'goal') {
@@ -1260,7 +1280,7 @@ function mount(host, opts) {
     if (key === hudKey) return; hudKey = key;
     KK.round.textContent = !playing ? 'Kick off' : match.two ? 'Versus' : ROUNDS[match.round];
     KK.fa.src = playing ? flagURL(A.c.k) : ''; KK.fb.src = playing ? flagURL(B.c.k) : '';
-    KK.na.textContent = playing ? A.c.name : 'Pick a country'; KK.nb.textContent = playing ? B.c.name : '–';
+    KK.na.textContent = playing ? A.c.name : 'Pick a team'; KK.nb.textContent = playing ? B.c.name : '–';
     KK.ta.textContent = '1P'; KK.tb.textContent = match && match.two ? '2P' : 'CPU'; KK.tb.className = 'tag ' + (match && match.two ? 'p2' : 'cpu');
     KK.sa.textContent = playing ? A.score : '0'; KK.sb.textContent = playing ? B.score : '0';
     KK.clock.textContent = playing ? (st.golden ? 'Golden goal' : Math.min(90, Math.floor(st.clock / MIN_FR)) + "' of 90") : '–';
@@ -1302,9 +1322,9 @@ function cover(canvas) {
 }
 
 (window.ArcadeAttic = window.ArcadeAttic || { games: [], register(g) { this.games.push(g); } }).register({
-  id: 'scramble-cup', title: 'Scramble Cup', genre: 'Arcade soccer', players: '1–2 players', stages: 3, stagesLabel: '16 countries',
-  blurb: 'Pick one of sixteen countries and battle through a three-round cup against CPU teams, or face a friend. No referee, no fouls: slide-tackle anyone, flick the ball up for volleys, and charge a super shot that bowls over defenders.',
-  features: ['16 countries with their own flags, kits and strengths', 'Slide tackles, headers, volleys and keeper dives', 'Four super shots that knock players flying', 'Three-round cup run or 2-player versus'],
+  id: 'scramble-cup', title: 'Scramble Cup', genre: 'Arcade soccer', players: '1–2 players', stages: 3, stagesLabel: '16 VCS teams',
+  blurb: 'Pick one of sixteen teams from the Vietnam LoL scene (GAM, SBTC, Team Flash and more) and battle through a three-round cup against CPU teams, or face a friend. No referee, no fouls: slide-tackle anyone, flick the ball up for volleys, and charge a super shot that bowls over defenders.',
+  features: ['16 VCS-inspired teams with original badges, kits and strengths', 'Slide tackles, headers, volleys and keeper dives', 'Four super shots that knock players flying', 'Three-round cup run or 2-player versus'],
   cover, mount
 });
 })();
