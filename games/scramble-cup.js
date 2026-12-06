@@ -17,7 +17,7 @@ const STR = {
   vi: {
     rounds: ['Tứ kết', 'Bán kết', 'Chung kết'],
     sup: { rocket: 'Sao Chổi', zigzag: 'Sấm Sét', hop: 'Thỏ Nhảy', curve: 'Chuối Xoáy' },
-    pitch: 'Sân Scramble Cup', kickoffH: 'Giao bóng', superH: 'Siêu cú sút', cupsH: 'Cúp đã giành',
+    pitch: 'Sân Scramble Cup', kickoffH: 'Giao bóng', superH: 'Siêu cú sút', cupsH: 'Cúp đã giành', guideH: 'Hướng dẫn',
     pause: 'Dừng', soundOn: 'Âm: bật', soundOff: 'Âm: tắt', musicOn: 'Nhạc: bật', musicOff: 'Nhạc: tắt',
     move: 'Di chuyển', passA: 'Chuyền hoặc xoạc', shootA: 'Sút', jumpA: 'Nhảy', pass: 'CHUYỀN', shoot: 'SÚT', jump: 'NHẢY',
     keys: `<kbd>WASD</kbd> di chuyển · <kbd>J</kbd> chuyền hoặc xoạc bóng · <kbd>K</kbd> sút (sát người giữ bóng: túm áo và tát!) · <kbd>L</kbd>/<kbd>Space</kbd> nhảy<br>
@@ -48,7 +48,7 @@ const STR = {
   en: {
     rounds: ['Quarter-final', 'Semi-final', 'Final'],
     sup: { rocket: 'Comet Drive', zigzag: 'Thunder Zig', hop: 'Bunny Hop', curve: 'Banana Swirl' },
-    pitch: 'Scramble Cup pitch', kickoffH: 'Kick off', superH: 'Super shot', cupsH: 'Cups won',
+    pitch: 'Scramble Cup pitch', kickoffH: 'Kick off', superH: 'Super shot', cupsH: 'Cups won', guideH: 'How to play',
     pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', musicOn: 'Music on', musicOff: 'Music off',
     move: 'Move', passA: 'Pass or tackle', shootA: 'Shoot', jumpA: 'Jump', pass: 'PASS', shoot: 'SHOOT', jump: 'JUMP',
     keys: `<kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot (next to a ball carrier: grab and slap!) · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
@@ -978,6 +978,8 @@ const CSS = `
 .sc-btn:focus-visible,.sc-flag:focus-visible{outline:3px solid #5ae0ff;outline-offset:2px}
 .sc-keys{margin-top:1.1em;font-size:13px;color:var(--sc-dim)}
 .sc-keys kbd{font:11px var(--sc-px);background:#2a2450;border:1px solid #4a4380;border-radius:4px;padding:2px 5px;color:#fff}
+.sc-guide{border-top:2px solid var(--sc-edge);padding-top:12px}
+.sc-guide .sc-keys{margin:0;line-height:1.9}
 .sc-head{font:clamp(10px,2.2vw,15px)/1.4 var(--sc-px);margin:0 0 .7em;color:#fff}
 .sc-head b{font-weight:400;color:#f2a516}.sc-head b.p2{color:#3fbf6a}
 .sc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1vw,8px);max-width:540px;margin:0 auto .7em}
@@ -1027,9 +1029,10 @@ const CSS = `
 .sc-tb button[data-b="jump"]{grid-column:1/-1;justify-self:center;background:#3fbf6a;box-shadow:0 5px 0 #1d6e3a;height:56px;width:110px;border-radius:28px}
 .sc-tb button.on{transform:translateY(4px);box-shadow:0 1px 0 #0b0a16}
 @media (max-width:760px){.sc{grid-template-columns:minmax(0,1fr);gap:12px}.sc-cab{padding:8px;border-radius:14px}
- .sc-screen{max-width:100%}.sc-ov{padding:2%}.sc-sub{font-size:13px;margin-bottom:.6em}.sc-keys{display:none}.sc-info{display:none}
+ .sc-screen{max-width:100%}.sc-ov{padding:2%}.sc-sub{font-size:13px;margin-bottom:.6em}.sc-ov .sc-keys{display:none}.sc-info{display:none}
  .sc-pad{order:2}.sc-hud{order:3;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:10px}.sc-hud .wide{grid-column:1/-1}}
 @media (pointer:coarse),(max-width:760px){.sc-pad{display:flex}}
+@media (pointer:coarse){.sc-guide{display:none}}
 @media (prefers-reduced-motion:reduce){.sc-bar.full i{animation:none}}
 `;
 
@@ -1054,6 +1057,7 @@ function mount(host, opts) {
         <div class="sc-status" data-k="msg"></div></div>
       <div><h3 data-l="cupsH"></h3><div class="sc-status" data-k="cups">0</div></div>
       <div class="sc-row wide"><button class="sc-btn ghost" data-a="pause" data-l="pause"></button><button class="sc-btn ghost" data-a="mute"></button><button class="sc-btn ghost" data-a="music"></button></div>
+      <div class="sc-guide wide"><h3 data-l="guideH"></h3><div class="sc-keys" data-k="guide"></div></div>
     </aside>
     <div class="sc-pad">
       <div class="sc-stick" data-la="move"><i></i></div>
@@ -1222,6 +1226,7 @@ function mount(host, opts) {
     root.classList.toggle('vi', LANG === 'vi'); root.lang = LANG;
     root.querySelectorAll('[data-l]').forEach(el => { el.textContent = tr(el.dataset.l); });
     root.querySelectorAll('[data-la]').forEach(el => { el.setAttribute('aria-label', tr(el.dataset.la)); });
+    KK.guide.innerHTML = tr('keys').replace(/\s*·\s*/g, '<br>');
     setMuteLabel(); setMusic(mOn); hudKey = '';
   }
   function setLang(l) { LANG = l; try { localStorage.setItem('scrambleCupLang', l); } catch (e) {} applyLang(); }
@@ -1253,14 +1258,13 @@ function mount(host, opts) {
 
   /* overlays and flow */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const keyhelp = () => `<div class="sc-keys">${tr('keys')}</div>`;
   function show(html) { ov.innerHTML = html; ov.hidden = !html; }
   function toTitle() {
     mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null; music(118);
     const lb = (l, name) => `<button data-go="lang:${l}" lang="${l}" aria-pressed="${LANG === l}">${name}</button>`;
     show(`<div><h2 class="px sc-logo">SCRAMBLE<br>CUP</h2>
       <p class="sc-sub">${tr('blurb')}</p>
-      <div class="sc-btns"><button class="sc-btn" data-go="friendly">${tr('friendlyB')}</button><button class="sc-btn" data-go="1" data-default>${tr('cupB')}</button><button class="sc-btn alt" data-go="2">${tr('versusB')}</button></div>${keyhelp()}
+      <div class="sc-btns"><button class="sc-btn" data-go="friendly">${tr('friendlyB')}</button><button class="sc-btn" data-go="1" data-default>${tr('cupB')}</button><button class="sc-btn alt" data-go="2">${tr('versusB')}</button></div>
       <div class="sc-lang" role="group" aria-label="Ngôn ngữ / Language">${lb('vi', 'Tiếng Việt')}${lb('en', 'English')}</div></div>`);
   }
   const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -1342,7 +1346,7 @@ function mount(host, opts) {
   function banner(s, col, sub, t, flash) { st.banner = { s, col, sub: sub || '', t: t || 90, max: t || 90, flash }; }
   function togglePause() {
     paused = !paused; if (paused) musicHold(1e6); else musicHold(.1);
-    if (paused) show(`<div><h2 class="px sc-big">${tr('paused')}</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">${tr('resume')}</button><button class="sc-btn ghost" data-go="title">${tr('quit')}</button></div>${keyhelp()}</div>`);
+    if (paused) show(`<div><h2 class="px sc-big">${tr('paused')}</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">${tr('resume')}</button><button class="sc-btn ghost" data-go="title">${tr('quit')}</button></div></div>`);
     else show('');
   }
   function finish() {
