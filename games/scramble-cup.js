@@ -10,7 +10,72 @@ const FX0 = 28, FX1 = 612, FY0 = 54, FY1 = 184, CX = 320, CY = 119;
 const GY0 = CY - 19, GY1 = CY + 19, GH = 17, GD = 14;      // goal mouth, crossbar height, net depth
 const MIN_FR = 80;                                         // frames per match minute: 90 minutes is 2 minutes of play
 const INK = '#0b0a16';
-const ROUNDS = ['Quarter-final', 'Semi-final', 'Final'];
+
+/* ---------- language: Vietnamese by default, English on request (remembered per browser) ---------- */
+const STR = {
+  vi: {
+    rounds: ['Tứ kết', 'Bán kết', 'Chung kết'],
+    sup: { rocket: 'Sao Chổi', zigzag: 'Sấm Sét', hop: 'Thỏ Nhảy', curve: 'Chuối Xoáy' },
+    pitch: 'Sân Scramble Cup', kickoffH: 'Giao bóng', superH: 'Siêu cú sút', cupsH: 'Cúp đã giành',
+    pause: 'Dừng', soundOn: 'Âm: bật', soundOff: 'Âm: tắt', musicOn: 'Nhạc: bật', musicOff: 'Nhạc: tắt',
+    move: 'Di chuyển', passA: 'Chuyền hoặc xoạc', shootA: 'Sút', jumpA: 'Nhảy', pass: 'CHUYỀN', shoot: 'SÚT', jump: 'NHẢY',
+    keys: `<kbd>WASD</kbd> di chuyển · <kbd>J</kbd> chuyền hoặc xoạc bóng · <kbd>K</kbd> sút · <kbd>L</kbd>/<kbd>Space</kbd> nhảy<br>
+    Người chơi 2: <kbd>Mũi tên</kbd> · <kbd>.</kbd> chuyền/xoạc · <kbd>/</kbd> sút · <kbd>Shift</kbd> nhảy<br>Khi thanh siêu nhấp nháy, cú sút tiếp theo là siêu cú sút · <kbd>P</kbd> tạm dừng · <kbd>M</kbd> bật/tắt nhạc`,
+    blurb: 'Chọn một đội VCS, rồi xô đẩy, xoạc bóng và tung siêu cú sút để giành cúp. Không trọng tài, không phạm lỗi.',
+    friendlyB: '1P Giao hữu', cupB: '1P Tranh cúp', versusB: '2P Đối đầu',
+    pickOpp: 'CHỌN ĐỐI THỦ', pickYours: 'CHỌN ĐỘI CỦA BẠN', playerN: n => `NGƯỜI CHƠI ${n}`, pickA: 'CHỌN ĐỘI', teams: 'Các đội', you: 'BẠN',
+    superOf: s => `Siêu cú sút: ${s}`, gk: 'TM', speed: 'Tốc độ', power: 'Lực sút', skill: 'Kỹ thuật', keeper: 'Thủ môn',
+    keysP2: '<kbd>Mũi tên</kbd> di chuyển · <kbd>.</kbd> hoặc <kbd>Enter</kbd> để chọn',
+    keysP1: '<kbd>WASD</kbd> hoặc mũi tên để di chuyển · <kbd>J</kbd> hoặc <kbd>Enter</kbd> để chọn', back: '<kbd>Esc</kbd> quay lại',
+    friendlyH: 'GIAO HỮU', toughQ: (a, b) => `${a} gặp ${b}. Máy chơi khó đến mức nào?`,
+    easy: 'Dễ', normal: 'Thường', hard: 'Khó', title: 'Về menu',
+    against: (a, b) => `${a} gặp ${b}.`, winCup: 'Thắng trận này là cúp thuộc về bạn.', winThrough: 'Thắng để đi tiếp.', kickoffB: 'Bắt đầu',
+    paused: 'TẠM DỪNG', resume: 'Tiếp tục', quit: 'Về menu',
+    fullTime: 'HẾT GIỜ', wins: (w, gold) => `${w} thắng${gold ? ' nhờ bàn thắng vàng' : ''}!`, rematch: 'Đá lại', newTeams: 'Đổi đội',
+    out: 'BỊ LOẠI', beatYou: (b, r) => `${b} đã loại bạn ở ${r}. Đừng nản, làm lại nào!`, replay: 'Đá lại trận', newCup: 'Giải mới',
+    youWin: 'CHIẾN THẮNG!', through: (a, r) => `${a} vào ${r}.`, next: 'Trận tiếp',
+    champs: 'VÔ ĐỊCH!', lift: (a, n) => `${a} nâng cao Scramble Cup! Bạn đã có ${n} chiếc cúp trên kệ.`,
+    scoresFor: (p, t) => `${p} ghi bàn cho ${t}!`, ownGoalMsg: t => `Phản lưới nhà! ${t} được hưởng bàn thắng.`,
+    versusH: 'Đối đầu', friendlyLv: ['Giao hữu · Dễ', 'Giao hữu · Thường', 'Giao hữu · Khó'], pickTeam: 'Chọn một đội',
+    golden: 'Bàn thắng vàng', clockOf: m => `${m}' / 90`, ready: s => `${s} sẵn sàng!`,
+    // drawn on the pitch with the pixel font (accents are drawn too)
+    cKick: 'GIAO BÓNG', cGolden: 'BÀN THẮNG VÀNG', cSuper: 'SIÊU CÚ SÚT!', cSteal: 'CƯỚP!', cHeader: 'ĐÁNH ĐẦU!', cVolley: 'VÔ LÊ!',
+    cSaved: 'CỨU THUA!', cParry: 'ĐẤM BÓNG', cPost: 'CỘT DỌC!', cWham: 'BỤP!', cBlock: 'CHẶN', cGoal: 'VÀO!', cScores: n => `${n} GHI BÀN`,
+    cOwn: 'PHẢN LƯỚI', cNext: 'AI GHI BÀN SẼ THẮNG', cFull: 'HẾT GIỜ'
+  },
+  en: {
+    rounds: ['Quarter-final', 'Semi-final', 'Final'],
+    sup: { rocket: 'Comet Drive', zigzag: 'Thunder Zig', hop: 'Bunny Hop', curve: 'Banana Swirl' },
+    pitch: 'Scramble Cup pitch', kickoffH: 'Kick off', superH: 'Super shot', cupsH: 'Cups won',
+    pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', musicOn: 'Music on', musicOff: 'Music off',
+    move: 'Move', passA: 'Pass or tackle', shootA: 'Shoot', jumpA: 'Jump', pass: 'PASS', shoot: 'SHOOT', jump: 'JUMP',
+    keys: `<kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
+    Player two: <kbd>Arrows</kbd> · <kbd>.</kbd> pass/tackle · <kbd>/</kbd> shoot · <kbd>Shift</kbd> jump<br>When the super bar flashes, your next shot is a super shot · <kbd>P</kbd> pause · <kbd>M</kbd> music on/off`,
+    blurb: 'Pick a VCS team, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.',
+    friendlyB: '1P Friendly', cupB: '1P Cup run', versusB: '2P Versus',
+    pickOpp: 'PICK YOUR OPPONENT', pickYours: 'PICK YOUR TEAM', playerN: n => `PLAYER ${n}`, pickA: 'PICK A TEAM', teams: 'Teams', you: 'YOU',
+    superOf: s => `Super shot: ${s}`, gk: 'GK', speed: 'Speed', power: 'Shot', skill: 'Skill', keeper: 'Keeper',
+    keysP2: '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick',
+    keysP1: '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick', back: '<kbd>Esc</kbd> back',
+    friendlyH: 'FRIENDLY', toughQ: (a, b) => `${a} against ${b}. How tough should the CPU be?`,
+    easy: 'Easy', normal: 'Normal', hard: 'Hard', title: 'Title',
+    against: (a, b) => `${a} against ${b}.`, winCup: 'Win this and the cup is yours.', winThrough: 'Win to go through.', kickoffB: 'Kick off',
+    paused: 'PAUSED', resume: 'Resume', quit: 'Quit to title',
+    fullTime: 'FULL TIME', wins: (w, gold) => `${w} win${gold ? ' with a golden goal' : ''}!`, rematch: 'Rematch', newTeams: 'New teams',
+    out: 'KNOCKED OUT', beatYou: (b, r) => `${b} beat you in the ${r}. Shake it off and go again.`, replay: 'Replay match', newCup: 'New cup',
+    youWin: 'YOU WIN!', through: (a, r) => `${a} go through to the ${r}.`, next: 'Next match',
+    champs: 'CHAMPIONS!', lift: (a, n) => `${a} lift the Scramble Cup! That makes ${n} ${n === 1 ? 'cup' : 'cups'} on your shelf.`,
+    scoresFor: (p, t) => `${p} scores for ${t}!`, ownGoalMsg: t => `Own goal! ${t} take it.`,
+    versusH: 'Versus', friendlyLv: ['Friendly · Easy', 'Friendly · Normal', 'Friendly · Hard'], pickTeam: 'Pick a team',
+    golden: 'Golden goal', clockOf: m => `${m}' of 90`, ready: s => `${s} ready!`,
+    cKick: 'KICK OFF', cGolden: 'GOLDEN GOAL', cSuper: 'SUPER SHOT!', cSteal: 'STEAL!', cHeader: 'HEADER!', cVolley: 'VOLLEY!',
+    cSaved: 'SAVED!', cParry: 'PARRY', cPost: 'POST!', cWham: 'WHAM!', cBlock: 'BLOCK', cGoal: 'GOAL!', cScores: n => `${n} SCORES`,
+    cOwn: 'OWN GOAL', cNext: 'NEXT GOAL WINS', cFull: 'FULL TIME'
+  }
+};
+let LANG = 'vi';
+try { const l = localStorage.getItem('scrambleCupLang'); if (l === 'vi' || l === 'en') LANG = l; } catch (e) {}
+const tr = (k, ...a) => { const v = STR[LANG][k]; return typeof v === 'function' ? v(...a) : v; };
 
 /* ---------- the 16 VCS-inspired teams: kit colours, badge, strengths and super shot ----------
    Team names nod to Vietnam's League of Legends scene; every badge is an original pixel emblem drawn here, not a club logo. */
@@ -41,10 +106,11 @@ const TEAMS = [
 ];
 TEAMS.forEach(t => { t.squad = ROSTERS[t.k].split(' '); });
 const SUPERS = {
-  rocket: { name: 'Comet Drive', col: '#ff7a2a', glow: '#f2d23a' },
-  zigzag: { name: 'Thunder Zig', col: '#5ae0ff', glow: '#f4efe6' },
-  hop:    { name: 'Bunny Hop',   col: '#ff6ac8', glow: '#f4efe6' },
-  curve:  { name: 'Banana Swirl', col: '#f2d23a', glow: '#3fbf6a' }
+  // names live in STR (per language)
+  rocket: { col: '#ff7a2a', glow: '#f2d23a' },
+  zigzag: { col: '#5ae0ff', glow: '#f4efe6' },
+  hop:    { col: '#ff6ac8', glow: '#f4efe6' },
+  curve:  { col: '#f2d23a', glow: '#3fbf6a' }
 };
 const SKINS = [['#f8d6ae', '#dcaa7e'], ['#eebb88', '#c98d5a'], ['#c98c5c', '#9c6236'], ['#9a6440', '#6e4426'], ['#6e4630', '#4a2c1c']];
 const HAIRS = ['#1a1410', '#4a2a16', '#8a4a22', '#e0b040', '#c8561e'];
@@ -63,11 +129,27 @@ const FONT = {
   '5': '111100111001111', '6': '111100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001111',
   '!': '010010010000010', "'": '010010000000000', ':': '000010000010000', '-': '000000111000000', '.': '000000000000010', '+': '000010111010000'
 };
+// Vietnamese accents, drawn as 3x2 marks over (or a dot under) the base letter
+const MARKS = { '̂': '010101', '̆': '101010', '̀': '100010', '́': '001010', '̃': '011110', '̉': '110010' };
 function text(g, s, x, y, col, k) {
   k = k || 1; g.fillStyle = col;
-  [...s].forEach((ch, i) => { const f = FONT[ch]; if (!f) return; for (let p = 0; p < 15; p++) if (f[p] === '1') g.fillRect(x + (i * 4 + p % 3) * k, y + Math.floor(p / 3) * k, k, k); });
+  const px = (cx, cy) => g.fillRect(x + cx * k, y + cy * k, k, k);
+  [...s.normalize('NFC')].forEach((ch, i) => {
+    const d = ch === 'Đ' ? 'D' : ch.normalize('NFD'), f = FONT[d[0]], ox = i * 4; if (!f) return;
+    for (let p = 0; p < 15; p++) if (f[p] === '1') px(ox + p % 3, Math.floor(p / 3));
+    if (ch === 'Đ') px(ox - 1, 2);
+    let hat = false;
+    for (const m of d.slice(1)) {
+      if (m === '̛') { px(ox + 3, -1); px(ox + 3, 0); continue; }          // horn: Ơ Ư
+      if (m === '̣') { px(ox + 1, 6); continue; }                         // dot below
+      const b = MARKS[m]; if (!b) continue;
+      const top = (m === '̂' || m === '̆') ? -3 : hat ? -6 : -3;    // a tone sits above a hat
+      if (m === '̂' || m === '̆') hat = true;
+      for (let p = 0; p < 6; p++) if (b[p] === '1') px(ox + p % 3, top + (p / 3 | 0));
+    }
+  });
 }
-const textW = (s, k) => (s.length * 4 - 1) * (k || 1);
+const textW = (s, k) => (s.normalize('NFC').length * 4 - 1) * (k || 1);
 function textO(g, s, x, y, col, k) {
   k = k || 1; const o = Math.max(1, k >> 1);
   for (const [a, b] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o], [-o, o], [o, -o], [-o, -o], [o * 2, o * 2]]) text(g, s, x + a, y + b, INK, k);
@@ -510,6 +592,9 @@ function render(g, st) {
   const [A, B] = st.teams;
   g.drawImage(flag(A.c.k), 3, 1); g.drawImage(flag(B.c.k), W - 27, 1);
   text(g, A.c.k, 31, 2, '#f4efe6'); text(g, B.c.k, W - 31 - textW(B.c.k), 2, '#f4efe6');
+  // the title backdrop is a staged scene, not a real match: no score, clock or meters
+  if (st.sub === 'pose') { text(g, 'VS', 128 - textW('VS', 2) / 2, 3, '#f2a516', 2); }
+  else {
   const meter = (T, x) => { r(x, 10, 40, 4, '#241f44'); const full = T.meter >= 100; r(x, 10, Math.round(T.meter * .4), 4, full ? ((st.frame >> 2) % 2 ? '#ffffff' : SUPERS[T.c.sup].col) : '#5a5290'); };
   meter(A, 31); meter(B, W - 71);
   text(g, String(A.score), 100 - textW(String(A.score), 2), 3, '#f2a516', 2);
@@ -517,6 +602,7 @@ function render(g, st) {
   const mins = Math.min(90, Math.floor(st.clock / MIN_FR)), clk = st.golden ? 'GG' : mins + "'";
   text(g, clk, 128 - (textW(clk) >> 1), 2, st.golden ? '#ff6ac8' : '#5ae0ff');
   r(122, 9, 13, 1, '#3a3466'); r(122, 9, Math.round(13 * Math.min(1, st.clock / (90 * MIN_FR))), 1, '#5ae0ff');
+  }
   // banner
   if (st.banner && st.banner.t > 0) {
     const bn = st.banner, k = bn.s.length <= 6 ? 4 : bn.s.length <= 9 ? 3 : 2, w = textW(bn.s, k);
@@ -531,36 +617,43 @@ function render(g, st) {
 const CSS = `
 .sc{--sc-ink:#f4efe6;--sc-dim:#b9b2d6;--sc-panel:#1d1936;--sc-edge:#3a3466;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start;color:var(--sc-ink);font:15px/1.5 "Chakra Petch",system-ui,sans-serif}
 .sc *{box-sizing:border-box;min-width:0}
+.sc{--sc-px:"Press Start 2P",monospace}
+.sc.vi{--sc-px:"Tiny5","Press Start 2P",monospace}
+.sc.vi :is(.sc-ov .px,.sc-btn,.sc-keys kbd,.sc-head,.sc-flag,.sc-flag i,.sc-info h4,.sc-bracket b,.sc-vs b,.sc-hud h3,.sc-team b,.sc-team .tag,.sc-clock,.sc-meter,.sc-tb button){font-size-adjust:cap-height .8}
+.sc-lang{display:flex;gap:6px;justify-content:center;margin-top:.9em}
+.sc-lang button{font:600 13px "Chakra Petch",system-ui,sans-serif;min-height:32px;padding:4px 12px;border-radius:8px;border:2px solid #3a3466;background:#1d1936;color:var(--sc-dim);cursor:pointer}
+.sc-lang button[aria-pressed="true"]{border-color:#f2a516;color:#fff;background:#3d3168}
+.sc-lang button:focus-visible{outline:3px solid #5ae0ff;outline-offset:2px}
 .sc-cab{background:linear-gradient(#2a2450,#1d1936);border:2px solid var(--sc-edge);border-radius:18px;padding:14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
 .sc-screen{position:relative;width:100%;max-width:min(860px,calc((100svh - 170px) * 4 / 3));min-width:240px;aspect-ratio:4/3;margin-inline:auto;background:#000;border-radius:6px;outline:4px solid #0b0a16;overflow:hidden}
 .sc-screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
 .sc-ov{position:absolute;inset:0;display:grid;place-items:center;padding:3%;text-align:center;background:radial-gradient(circle at 50% 45%,rgba(14,12,30,.6),rgba(14,12,30,.9));overflow:auto}
 .sc-ov[hidden]{display:none!important}
 .sc-ov > div{width:100%}
-.sc-ov .px{font-family:"Press Start 2P",monospace;line-height:1.4}
+.sc-ov .px{font-family:var(--sc-px);line-height:1.4}
 .sc-logo{font-size:clamp(20px,5.4vw,40px);color:#3fbf6a;text-shadow:3px 3px 0 #f4efe6,6px 6px 0 #0b0a16;margin:0 0 .4em;letter-spacing:-.02em}
 .sc-big{font-size:clamp(13px,3vw,22px);margin:0 0 .5em;color:#fff}
 .sc-sub{color:var(--sc-dim);margin:0 0 1em;font-size:15px}
 .sc-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.sc-btn{font:12px "Press Start 2P",monospace;min-height:44px;padding:12px 16px;border-radius:10px;border:2px solid #0b0a16;background:#f2a516;color:#1b1206;cursor:pointer;box-shadow:0 4px 0 #7a4a06}
+.sc-btn{font:12px var(--sc-px);min-height:44px;padding:12px 16px;border-radius:10px;border:2px solid #0b0a16;background:#f2a516;color:#1b1206;cursor:pointer;box-shadow:0 4px 0 #7a4a06}
 .sc-btn.alt{background:#3fbf6a;box-shadow:0 4px 0 #1d6e3a;color:#06170c}
 .sc-btn.ghost{background:#2a2450;color:#f4efe6;box-shadow:0 4px 0 #0b0a16;border-color:#3a3466}
 .sc-btn:hover{filter:brightness(1.08)}.sc-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0a16}
 .sc-btn:focus-visible,.sc-flag:focus-visible{outline:3px solid #5ae0ff;outline-offset:2px}
 .sc-keys{margin-top:1.1em;font-size:13px;color:var(--sc-dim)}
-.sc-keys kbd{font:11px "Press Start 2P",monospace;background:#2a2450;border:1px solid #4a4380;border-radius:4px;padding:2px 5px;color:#fff}
-.sc-head{font:clamp(10px,2.2vw,15px)/1.4 "Press Start 2P",monospace;margin:0 0 .7em;color:#fff}
+.sc-keys kbd{font:11px var(--sc-px);background:#2a2450;border:1px solid #4a4380;border-radius:4px;padding:2px 5px;color:#fff}
+.sc-head{font:clamp(10px,2.2vw,15px)/1.4 var(--sc-px);margin:0 0 .7em;color:#fff}
 .sc-head b{font-weight:400;color:#f2a516}.sc-head b.p2{color:#3fbf6a}
 .sc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1vw,8px);max-width:540px;margin:0 auto .7em}
-.sc-flag{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2450;border:2px solid #3a3466;border-radius:10px;padding:clamp(4px,1vw,8px) 2px;color:#f4efe6;font:clamp(8px,1.5vw,10px) "Press Start 2P",monospace;cursor:pointer;min-height:44px}
+.sc-flag{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2450;border:2px solid #3a3466;border-radius:10px;padding:clamp(4px,1vw,8px) 2px;color:#f4efe6;font:clamp(8px,1.5vw,10px) var(--sc-px);cursor:pointer;min-height:44px}
 .sc-flag img{width:clamp(28px,6vw,48px);aspect-ratio:3/2;image-rendering:pixelated;border:2px solid #0b0a16;box-shadow:0 2px 0 #0b0a16;display:block}
 .sc-flag:hover{border-color:#5a5290}
 .sc-flag.cur{border-color:#f2a516;background:#3d3168;box-shadow:0 0 0 2px rgba(242,165,22,.35);transform:translateY(-2px)}
 .sc-flag.cur.p2{border-color:#3fbf6a;box-shadow:0 0 0 2px rgba(63,191,106,.35)}
-.sc-flag i{position:absolute;top:-6px;right:-4px;font:8px "Press Start 2P",monospace;font-style:normal;background:#f2a516;color:#1b1206;border:1px solid #0b0a16;border-radius:4px;padding:2px 3px}
+.sc-flag i{position:absolute;top:-6px;right:-4px;font:8px var(--sc-px);font-style:normal;background:#f2a516;color:#1b1206;border:1px solid #0b0a16;border-radius:4px;padding:2px 3px}
 .sc-info{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:rgba(29,25,54,.92);border:2px solid var(--sc-edge);border-radius:12px;padding:8px 12px;max-width:540px;margin:0 auto .7em;text-align:left}
 .sc-info img{width:48px;image-rendering:pixelated;border:2px solid #0b0a16}
-.sc-info h4{margin:0;font:12px "Press Start 2P",monospace}
+.sc-info h4{margin:0;font:12px var(--sc-px)}
 .sc-info p{margin:2px 0 0;font-size:13px;color:var(--sc-dim)}
 .sc-stats{display:grid;grid-template-columns:auto auto;gap:0 10px;font-size:12px;color:var(--sc-dim)}
 .sc-stats span:nth-child(even){color:#f2a516;letter-spacing:1px}
@@ -568,32 +661,32 @@ const CSS = `
 .sc-bracket div{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;background:rgba(29,25,54,.92);border:2px solid var(--sc-edge);border-radius:10px;padding:6px 10px;text-align:left;font-size:14px}
 .sc-bracket div.now{border-color:#f2a516}.sc-bracket div.won{opacity:.75}.sc-bracket div.later{opacity:.5}
 .sc-bracket img{width:30px;image-rendering:pixelated;border:1px solid #0b0a16}
-.sc-bracket b{font:10px "Press Start 2P",monospace;font-weight:400;color:#f2a516}
+.sc-bracket b{font:10px var(--sc-px);font-weight:400;color:#f2a516}
 .sc-vs{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,24px);margin:0 0 .8em}
 .sc-vs img{width:clamp(40px,10vw,72px);image-rendering:pixelated;border:2px solid #0b0a16;box-shadow:0 3px 0 #0b0a16}
-.sc-vs b{font:clamp(16px,4vw,30px) "Press Start 2P",monospace;font-weight:400;color:#f2a516}
+.sc-vs b{font:clamp(16px,4vw,30px) var(--sc-px);font-weight:400;color:#f2a516}
 .sc-hud{background:var(--sc-panel);border:2px solid var(--sc-edge);border-radius:14px;padding:14px;display:grid;gap:14px}
-.sc-hud h3{margin:0 0 6px;font:11px "Press Start 2P",monospace;color:var(--sc-dim);font-weight:400}
+.sc-hud h3{margin:0 0 6px;font:11px var(--sc-px);color:var(--sc-dim);font-weight:400}
 .sc-team{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:6px}
 .sc-team img{width:30px;image-rendering:pixelated;border:1px solid #0b0a16}
 .sc-team img[src=""]{visibility:hidden}
-.sc-team b{font:16px "Press Start 2P",monospace;font-weight:400;color:#f2a516}
-.sc-team .tag{font:9px "Press Start 2P",monospace;padding:3px 4px;border-radius:4px;background:#f2a516;color:#140d02;margin-left:4px}
+.sc-team b{font:16px var(--sc-px);font-weight:400;color:#f2a516}
+.sc-team .tag{font:9px var(--sc-px);padding:3px 4px;border-radius:4px;background:#f2a516;color:#140d02;margin-left:4px}
 .sc-team .tag.p2{background:#3fbf6a}.sc-team .tag.cpu{background:#4a4380;color:#f4efe6}
-.sc-clock{font:13px "Press Start 2P",monospace;color:#5ae0ff;margin-top:8px}
-.sc-meter{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;font:10px "Press Start 2P",monospace;margin-top:6px}
+.sc-clock{font:13px var(--sc-px);color:#5ae0ff;margin-top:8px}
+.sc-meter{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;font:10px var(--sc-px);margin-top:6px}
 .sc-bar{height:10px;background:#0b0a16;border:1px solid #4a4380;border-radius:3px;overflow:hidden}
 .sc-bar i{display:block;height:100%;width:0;background:#5a5290;transition:width .12s}
 .sc-bar.full i{background:#f2a516;animation:scflash .3s steps(2) infinite}
 @keyframes scflash{to{background:#fff}}
 .sc-status{min-height:1.5em;color:#5ae0ff;font-size:14px}
 .sc-row{display:flex;gap:8px;flex-wrap:wrap}
-.sc-row .sc-btn{font-size:10px;min-height:40px;padding:10px 12px;flex:1}
+.sc-row .sc-btn{font-size:8px;line-height:1.5;min-height:40px;padding:8px 6px;flex:1 1 0;min-width:0;white-space:normal;text-align:center;overflow-wrap:break-word}
 .sc-pad{display:none;grid-column:1/-1;justify-content:space-between;align-items:center;gap:16px;padding:6px 4px;user-select:none;-webkit-user-select:none;touch-action:none}
 .sc-stick{position:relative;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#2a2450 0 40%,#1d1936 41%);border:2px solid #3a3466;touch-action:none}
 .sc-stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#4a4380;border:2px solid #0b0a16;box-shadow:0 4px 0 #0b0a16}
 .sc-tb{display:grid;grid-template-columns:repeat(2,72px);gap:10px;align-items:center}
-.sc-tb button{width:72px;height:72px;border-radius:50%;border:2px solid #0b0a16;font:9px "Press Start 2P",monospace;color:#fff;touch-action:none;background:#2c78d8;box-shadow:0 5px 0 #143e7a}
+.sc-tb button{width:72px;height:72px;border-radius:50%;border:2px solid #0b0a16;font:9px var(--sc-px);color:#fff;touch-action:none;background:#2c78d8;box-shadow:0 5px 0 #143e7a}
 .sc-tb button[data-b="shoot"]{background:#e0412c;box-shadow:0 5px 0 #7a160c}
 .sc-tb button[data-b="jump"]{grid-column:1/-1;justify-self:center;background:#3fbf6a;box-shadow:0 5px 0 #1d6e3a;height:56px;width:110px;border-radius:28px}
 .sc-tb button.on{transform:translateY(4px);box-shadow:0 1px 0 #0b0a16}
@@ -611,24 +704,24 @@ function mount(host, opts) {
   host.innerHTML = `
   <div class="sc">
     <div class="sc-cab"><div class="sc-screen">
-      <canvas width="${W}" height="${H}" aria-label="Scramble Cup pitch"></canvas>
+      <canvas width="${W}" height="${H}" data-la="pitch"></canvas>
       <div class="sc-ov"></div>
     </div></div>
     <aside class="sc-hud" aria-live="polite">
-      <div class="wide"><h3 data-k="round">Kick off</h3>
+      <div class="wide"><h3 data-k="round"></h3>
         <div class="sc-team"><img data-k="fa" src="" alt=""><span><span data-k="na">–</span><span class="tag" data-k="ta">1P</span></span><b data-k="sa">0</b></div>
         <div class="sc-team"><img data-k="fb" src="" alt=""><span><span data-k="nb">–</span><span class="tag cpu" data-k="tb">CPU</span></span><b data-k="sb">0</b></div>
         <div class="sc-clock" data-k="clock">0'</div></div>
-      <div><h3>Super shot</h3>
+      <div><h3 data-l="superH"></h3>
         <div class="sc-meter"><span data-k="ka">–</span><div class="sc-bar" data-k="ba"><i data-k="ma"></i></div></div>
         <div class="sc-meter"><span data-k="kb">–</span><div class="sc-bar" data-k="bb"><i data-k="mb"></i></div></div>
         <div class="sc-status" data-k="msg"></div></div>
-      <div><h3>Cups won</h3><div class="sc-status" data-k="cups">0</div></div>
-      <div class="sc-row wide"><button class="sc-btn ghost" data-a="pause">Pause</button><button class="sc-btn ghost" data-a="mute">Sound on</button><button class="sc-btn ghost" data-a="music">Music on</button></div>
+      <div><h3 data-l="cupsH"></h3><div class="sc-status" data-k="cups">0</div></div>
+      <div class="sc-row wide"><button class="sc-btn ghost" data-a="pause" data-l="pause"></button><button class="sc-btn ghost" data-a="mute"></button><button class="sc-btn ghost" data-a="music"></button></div>
     </aside>
     <div class="sc-pad">
-      <div class="sc-stick" aria-label="Move"><i></i></div>
-      <div class="sc-tb"><button data-b="pass" aria-label="Pass or tackle">PASS</button><button data-b="shoot" aria-label="Shoot">SHOOT</button><button data-b="jump" aria-label="Jump">JUMP</button></div>
+      <div class="sc-stick" data-la="move"><i></i></div>
+      <div class="sc-tb"><button data-b="pass" data-la="passA" data-l="pass"></button><button data-b="shoot" data-la="shootA" data-l="shoot"></button><button data-b="jump" data-la="jumpA" data-l="jump"></button></div>
     </div>
   </div>`;
   const cvs = host.querySelector('canvas'), g = cvs.getContext('2d'), ov = host.querySelector('.sc-ov');
@@ -701,7 +794,8 @@ function mount(host, opts) {
   host.querySelector('[data-a="pause"]').addEventListener('click', () => { if (mode === 'play') togglePause(); });
   const muteBtn = host.querySelector('[data-a="mute"]');
   host.addEventListener('pointerdown', () => { menuTry = 0; }, true);
-  muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; muteBtn.textContent = snd.muted ? 'Sound off' : 'Sound on'; });
+  const setMuteLabel = () => { muteBtn.textContent = tr(snd.muted ? 'soundOff' : 'soundOn'); };
+  muteBtn.addEventListener('click', () => { snd.muted = !snd.muted; setMuteLabel(); });
 
   /* background music: a goofy oom-pah march for the menus, generated note by note */
   const NOTE = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 440 * Math.pow(2, ({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12) / 12); };
@@ -785,14 +879,24 @@ function mount(host, opts) {
   function musicHold(sec) { const ac = snd.ctx(); if (ac) { mHold = ac.currentTime + sec; mNext = mHold; } }
   mTimer = setInterval(snd.musicTick, 30);
   const musicBtn = host.querySelector('[data-a="music"]');
-  function setMusic(on) { mOn = on; musicBtn.textContent = on ? 'Music on' : 'Music off'; musicBtn.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('scrambleCupMusic', on ? 'on' : 'off'); } catch (e) {} }
-  setMusic(mOn);
+  function setMusic(on) { mOn = on; musicBtn.textContent = tr(on ? 'musicOn' : 'musicOff'); musicBtn.setAttribute('aria-pressed', String(on)); try { localStorage.setItem('scrambleCupMusic', on ? 'on' : 'off'); } catch (e) {} }
+  // relabel the fixed parts of the shell (sidebar, touch pad) in the current language
+  const root = host.querySelector('.sc');
+  function applyLang() {
+    root.classList.toggle('vi', LANG === 'vi'); root.lang = LANG;
+    root.querySelectorAll('[data-l]').forEach(el => { el.textContent = tr(el.dataset.l); });
+    root.querySelectorAll('[data-la]').forEach(el => { el.setAttribute('aria-label', tr(el.dataset.la)); });
+    setMuteLabel(); setMusic(mOn); hudKey = '';
+  }
+  function setLang(l) { LANG = l; try { localStorage.setItem('scrambleCupLang', l); } catch (e) {} applyLang(); }
+  applyLang();
   musicBtn.addEventListener('click', () => { snd.wake(); setMusic(!mOn); });
   ov.addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; snd.wake();
     const go = b.dataset.go;
     if (go === '1' || go === '2') beginSelect(go === '2');
     else if (go === 'friendly') beginSelect('friendly');
+    else if (go.startsWith('lang:')) { setLang(go.slice(5)); toTitle(); const lb = ov.querySelector(`[data-go="${go}"]`); if (lb) lb.focus(); }
     else if (go.startsWith('lvl:')) { match.lvl = +go.slice(4); startMatch(); }
     else if (go.startsWith('pick:')) { const i = +go.slice(5); pick.cur[pick.who] = i; confirmPick(); }
     else if (go === 'kickoff') startMatch();
@@ -813,14 +917,15 @@ function mount(host, opts) {
 
   /* overlays and flow */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KEYHELP = `<div class="sc-keys"><kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
-    Player two: <kbd>Arrows</kbd> · <kbd>.</kbd> pass/tackle · <kbd>/</kbd> shoot · <kbd>Shift</kbd> jump<br>When the super bar flashes, your next shot is a super shot · <kbd>P</kbd> pause · <kbd>M</kbd> music on/off</div>`;
+  const keyhelp = () => `<div class="sc-keys">${tr('keys')}</div>`;
   function show(html) { ov.innerHTML = html; ov.hidden = !html; }
   function toTitle() {
     mode = 'title'; modeT = 0; st = posedState(); paused = false; match = null; music(118);
+    const lb = (l, name) => `<button data-go="lang:${l}" lang="${l}" aria-pressed="${LANG === l}">${name}</button>`;
     show(`<div><h2 class="px sc-logo">SCRAMBLE<br>CUP</h2>
-      <p class="sc-sub">Pick a VCS team, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.</p>
-      <div class="sc-btns"><button class="sc-btn" data-go="1">1P Cup run</button><button class="sc-btn" data-go="friendly">1P Friendly</button><button class="sc-btn alt" data-go="2">2P Versus</button></div>${KEYHELP}</div>`);
+      <p class="sc-sub">${tr('blurb')}</p>
+      <div class="sc-btns"><button class="sc-btn" data-go="friendly">${tr('friendlyB')}</button><button class="sc-btn" data-go="1" data-default>${tr('cupB')}</button><button class="sc-btn alt" data-go="2">${tr('versusB')}</button></div>${keyhelp()}
+      <div class="sc-lang" role="group" aria-label="Ngôn ngữ / Language">${lb('vi', 'Tiếng Việt')}${lb('en', 'English')}</div></div>`);
   }
   const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
   function beginSelect(kind) {
@@ -830,13 +935,13 @@ function mount(host, opts) {
     drawSelect();
   }
   function drawSelect() {
-    const who = pick.who, cur = pick.cur[who], c = TEAMS[cur], S = SUPERS[c.sup];
-    const head = pick.friendly ? (who ? `<b class="p2">PICK YOUR OPPONENT</b>` : `<b>PICK YOUR TEAM</b>`) : pick.two ? `<b class="${who ? 'p2' : ''}">PLAYER ${who + 1}</b> PICK A TEAM` : `<b>PICK YOUR TEAM</b>`;
+    const who = pick.who, cur = pick.cur[who], c = TEAMS[cur];
+    const head = pick.friendly ? (who ? `<b class="p2">${tr('pickOpp')}</b>` : `<b>${tr('pickYours')}</b>`) : pick.two ? `<b class="${who ? 'p2' : ''}">${tr('playerN', who + 1)}</b> ${tr('pickA')}` : `<b>${tr('pickYours')}</b>`;
     show(`<div><h2 class="px sc-head">${head}</h2>
-      <div class="sc-grid" role="listbox" aria-label="Teams">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>' + (pick.friendly ? 'YOU' : '1P') + '</i>' : ''}</button>`).join('')}</div>
-      <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>Super shot: ${S.name}</p><p>${c.squad.slice(0, 4).map(esc).join(', ')} · GK ${esc(c.squad[4])}</p></div>
-        <div class="sc-stats"><span>Speed</span><span>${stars(c.spd)}</span><span>Shot</span><span>${stars(c.pow)}</span><span>Skill</span><span>${stars(c.tec)}</span><span>Keeper</span><span>${stars(c.gkS)}</span></div></div>
-      <p class="sc-sub sc-keys" style="margin:0">${who && !pick.friendly ? '<kbd>Arrows</kbd> move · <kbd>.</kbd> or <kbd>Enter</kbd> to pick' : '<kbd>WASD</kbd> or arrows to move · <kbd>J</kbd> or <kbd>Enter</kbd> to pick'} · <kbd>Esc</kbd> back</p></div>`);
+      <div class="sc-grid" role="listbox" aria-label="${tr('teams')}">${TEAMS.map((t, i) => `<button class="sc-flag${i === cur ? ' cur' + (who ? ' p2' : '') : ''}" role="option" aria-selected="${i === cur}" data-go="pick:${i}" aria-label="${esc(t.name)}"><img src="${flagURL(t.k)}" alt="">${t.k}${pick.chosen[0] === i && who ? '<i>' + (pick.friendly ? tr('you') : '1P') + '</i>' : ''}</button>`).join('')}</div>
+      <div class="sc-info"><img src="${flagURL(c.k)}" alt=""><div><h4>${esc(c.name)}</h4><p>${tr('superOf', tr('sup')[c.sup])}</p><p>${c.squad.slice(0, 4).map(esc).join(', ')} · ${tr('gk')} ${esc(c.squad[4])}</p></div>
+        <div class="sc-stats"><span>${tr('speed')}</span><span>${stars(c.spd)}</span><span>${tr('power')}</span><span>${stars(c.pow)}</span><span>${tr('skill')}</span><span>${stars(c.tec)}</span><span>${tr('keeper')}</span><span>${stars(c.gkS)}</span></div></div>
+      <p class="sc-sub sc-keys" style="margin:0">${tr(who && !pick.friendly ? 'keysP2' : 'keysP1')} · ${tr('back')}</p></div>`);
     const btn = ov.querySelector('.sc-flag.cur'); if (btn && btn.scrollIntoView && modeT > 0) btn.scrollIntoView({ block: 'nearest' });
   }
   function selectKey(e) {
@@ -866,24 +971,25 @@ function mount(host, opts) {
   function showLevel() {
     mode = 'bracket'; modeT = 0;
     const a = TEAMS[match.a], b = TEAMS[match.b];
-    show(`<div><h2 class="px sc-head"><b>FRIENDLY</b></h2>
+    show(`<div><h2 class="px sc-head"><b>${tr('friendlyH')}</b></h2>
       <div class="sc-vs"><img src="${flagURL(a.k)}" alt="${esc(a.name)}"><b>VS</b><img src="${flagURL(b.k)}" alt="${esc(b.name)}"></div>
-      <p class="sc-sub">${esc(a.name)} against ${esc(b.name)}. How tough should the CPU be?</p>
-      <div class="sc-btns"><button class="sc-btn alt" data-go="lvl:0">Easy</button><button class="sc-btn" data-go="lvl:1" data-default>Normal</button><button class="sc-btn" style="background:#e0412c;color:#fff;box-shadow:0 4px 0 #7a160c" data-go="lvl:2">Hard</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+      <p class="sc-sub">${tr('toughQ', esc(a.name), esc(b.name))}</p>
+      <div class="sc-btns"><button class="sc-btn alt" data-go="lvl:0">${tr('easy')}</button><button class="sc-btn" data-go="lvl:1" data-default>${tr('normal')}</button><button class="sc-btn" style="background:#e0412c;color:#fff;box-shadow:0 4px 0 #7a160c" data-go="lvl:2">${tr('hard')}</button><button class="sc-btn ghost" data-go="title">${tr('title')}</button></div></div>`);
     const nb = ov.querySelector('[data-go="lvl:1"]'); if (nb) nb.focus();
   }
   function showBracket() {
     mode = 'bracket'; modeT = 0;
     const me = TEAMS[cup.team];
     match = { a: cup.team, b: cup.opps[cup.round], two: false, round: cup.round };
+    const ROUNDS = tr('rounds');
     const rows = ROUNDS.map((nm, i) => { const o = TEAMS[cup.opps[i]], cls = i < cup.round ? 'won' : i === cup.round ? 'now' : 'later';
       return `<div class="${cls}"><span>${nm}</span><img src="${flagURL(me.k)}" alt=""><b>vs</b><span style="display:flex;gap:6px;align-items:center">${i <= cup.round ? `<img src="${flagURL(o.k)}" alt="">${o.k}` : '???'}</span></div>`; }).join('');
     const o = TEAMS[match.b];
     show(`<div><h2 class="px sc-head"><b>${ROUNDS[cup.round].toUpperCase()}</b></h2>
       <div class="sc-vs"><img src="${flagURL(me.k)}" alt="${esc(me.name)}"><b>VS</b><img src="${flagURL(o.k)}" alt="${esc(o.name)}"></div>
-      <p class="sc-sub">${esc(me.name)} against ${esc(o.name)}. ${cup.round === 2 ? 'Win this and the cup is yours.' : 'Win to go through.'}</p>
+      <p class="sc-sub">${tr('against', esc(me.name), esc(o.name))} ${tr(cup.round === 2 ? 'winCup' : 'winThrough')}</p>
       <div class="sc-bracket">${rows}</div>
-      <div class="sc-btns"><button class="sc-btn" data-go="kickoff">Kick off</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+      <div class="sc-btns"><button class="sc-btn" data-go="kickoff">${tr('kickoffB')}</button><button class="sc-btn ghost" data-go="title">${tr('title')}</button></div></div>`);
   }
   function startMatch() {
     snd.wake(); music(146, .3, 'epic');
@@ -894,38 +1000,39 @@ function mount(host, opts) {
   }
   function kickoff(kt, first) {
     placeKickoff(st, kt); st.sub = 'ready'; st.subT = first ? 80 : 60;
-    banner(first ? 'KICK OFF' : st.golden ? 'GOLDEN GOAL' : 'KICK OFF', st.golden ? '#ff6ac8' : '#f2a516', first ? `${st.teams[0].c.k} V ${st.teams[1].c.k}` : '', 70);
+    banner(first ? tr('cKick') : st.golden ? tr('cGolden') : tr('cKick'), st.golden ? '#ff6ac8' : '#f2a516', first ? `${st.teams[0].c.k} V ${st.teams[1].c.k}` : '', 70);
   }
   function banner(s, col, sub, t, flash) { st.banner = { s, col, sub: sub || '', t: t || 90, max: t || 90, flash }; }
   function togglePause() {
     paused = !paused; if (paused) musicHold(1e6); else musicHold(.1);
-    if (paused) show(`<div><h2 class="px sc-big">PAUSED</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">Resume</button><button class="sc-btn ghost" data-go="title">Quit to title</button></div>${KEYHELP}</div>`);
+    if (paused) show(`<div><h2 class="px sc-big">${tr('paused')}</h2><div class="sc-btns"><button class="sc-btn" data-go="resume">${tr('resume')}</button><button class="sc-btn ghost" data-go="title">${tr('quit')}</button></div>${keyhelp()}</div>`);
     else show('');
   }
   function finish() {
     mode = 'result'; modeT = 0; music(118, 3.2);
     const [A, B] = st.teams, sc = `<div class="sc-vs"><img src="${flagURL(A.c.k)}" alt="${esc(A.c.name)}"><b>${A.score} - ${B.score}</b><img src="${flagURL(B.c.k)}" alt="${esc(B.c.name)}"></div>`;
     const won = A.score > B.score, winner = won ? A.c.name : B.c.name;
+    const ROUNDS = tr('rounds'), tb = `<button class="sc-btn ghost" data-go="title">${tr('title')}</button>`;
     if (match.two || match.round < 0) {
-      show(`<div><h2 class="px sc-big">FULL TIME</h2>${sc}<p class="sc-sub">${esc(winner)} win${st.golden ? ' with a golden goal' : ''}!</p>
-        <div class="sc-btns"><button class="sc-btn" data-go="rematch">Rematch</button><button class="sc-btn alt" data-go="teams">New teams</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+      show(`<div><h2 class="px sc-big">${tr('fullTime')}</h2>${sc}<p class="sc-sub">${tr('wins', esc(winner), st.golden)}</p>
+        <div class="sc-btns"><button class="sc-btn" data-go="rematch">${tr('rematch')}</button><button class="sc-btn alt" data-go="teams">${tr('newTeams')}</button>${tb}</div></div>`);
       if (match.two || won) snd.win(); else snd.lose(); return;
     }
     if (!won) {
       snd.lose();
-      show(`<div><h2 class="px sc-big">KNOCKED OUT</h2>${sc}<p class="sc-sub">${esc(B.c.name)} beat you in the ${ROUNDS[cup.round].toLowerCase()}. Shake it off and go again.</p>
-        <div class="sc-btns"><button class="sc-btn" data-go="retry">Replay match</button><button class="sc-btn alt" data-go="newcup">New cup</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+      show(`<div><h2 class="px sc-big">${tr('out')}</h2>${sc}<p class="sc-sub">${tr('beatYou', esc(B.c.name), ROUNDS[cup.round].toLowerCase())}</p>
+        <div class="sc-btns"><button class="sc-btn" data-go="retry">${tr('replay')}</button><button class="sc-btn alt" data-go="newcup">${tr('newCup')}</button>${tb}</div></div>`);
       return;
     }
     snd.win();
     if (cup.round < 2) {
-      show(`<div><h2 class="px sc-big">YOU WIN!</h2>${sc}<p class="sc-sub">${esc(A.c.name)} go through to the ${ROUNDS[cup.round + 1].toLowerCase()}.</p>
-        <div class="sc-btns"><button class="sc-btn" data-go="next">Next match</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+      show(`<div><h2 class="px sc-big">${tr('youWin')}</h2>${sc}<p class="sc-sub">${tr('through', esc(A.c.name), ROUNDS[cup.round + 1].toLowerCase())}</p>
+        <div class="sc-btns"><button class="sc-btn" data-go="next">${tr('next')}</button>${tb}</div></div>`);
       return;
     }
     cups++; try { localStorage.setItem('scrambleCupWins', String(cups)); } catch (e) {}
-    show(`<div><h2 class="px sc-logo">CHAMPIONS!</h2>${sc}<p class="sc-sub">${esc(A.c.name)} lift the Scramble Cup! That makes ${cups} ${cups === 1 ? 'cup' : 'cups'} on your shelf.</p>
-      <div class="sc-btns"><button class="sc-btn" data-go="newcup">New cup</button><button class="sc-btn ghost" data-go="title">Title</button></div></div>`);
+    show(`<div><h2 class="px sc-logo">${tr('champs')}</h2>${sc}<p class="sc-sub">${tr('lift', esc(A.c.name), cups)}</p>
+      <div class="sc-btns"><button class="sc-btn" data-go="newcup">${tr('newCup')}</button>${tb}</div></div>`);
   }
 
   /* gameplay */
@@ -970,7 +1077,7 @@ function mount(host, opts) {
       b.sup = { style, t: 0, team: T.side, sy: b.y, acc: 0 }; b.vz = 0; b.z = Math.max(b.z, 5);
       if (style === 'curve') { const c = rng() < .5 ? -1 : 1; b.vy += c * 2.1; b.sup.acc = -c * 4.2 / n; }
       T.meter = 0; st.shake = 12; snd.super();
-      banner(SUPERS[style].name.toUpperCase(), SUPERS[style].col, 'SUPER SHOT!', 70, true);
+      banner(tr('sup')[style].toUpperCase(), SUPERS[style].col, tr('cSuper'), 70, true);
     } else snd.shot();
     spark(b.x, b.y, b.z + 3);
   }
@@ -1017,7 +1124,7 @@ function mount(host, opts) {
       if (Math.abs(q.x - fx) < 8 && Math.abs(q.y - p.y) < 6) {
         const had = b.owner === q;
         knock(q, p.face, q.role === 'gk' ? 30 : 46);
-        if (had) { b.vx = p.vx * .7 + (rng() - .5); b.vy = p.vy * .6 + (rng() - .5) * 2; b.last = p; meterAdd(p.T, 14); pop(q.x, q.y - 30, 'STEAL!'); }
+        if (had) { b.vx = p.vx * .7 + (rng() - .5); b.vy = p.vy * .6 + (rng() - .5) * 2; b.last = p; meterAdd(p.T, 14); pop(q.x, q.y - 30, tr('cSteal')); }
       }
     }
     if (!b.owner && !b.sup && Math.abs(b.x - fx) < 8 && Math.abs(b.y - p.y) < 6 && b.z < 8) { b.vx = p.vx * 1.1 + p.face * .5; b.vy = p.vy * 1.1; b.vz = 1; b.last = p; b.passTo = null; }
@@ -1034,7 +1141,7 @@ function mount(host, opts) {
     if (b.owner || p.cool > 0 || b.sup) return;
     if (Math.abs(b.x - p.x) < 10 && Math.abs(b.y - p.y) < 7 && b.z > p.z + 2 && b.z < p.z + 28) {
       const T = p.T, dg = Math.abs(goalX(T) - p.x);
-      if ((h && p.airShot > 0) || (!h && dg < 180)) { shoot(p, h ? sgn(((h.d || h.td) - (h.u || h.tu))) : 0, false); pop(p.x, p.y - 36, p.z > 10 ? 'HEADER!' : 'VOLLEY!', '#5ae0ff'); }
+      if ((h && p.airShot > 0) || (!h && dg < 180)) { shoot(p, h ? sgn(((h.d || h.td) - (h.u || h.tu))) : 0, false); pop(p.x, p.y - 36, p.z > 10 ? tr('cHeader') : tr('cVolley'), '#5ae0ff'); }
       else { b.vx = p.face * 2.8; b.vy = b.vy * .3 + (rng() - .5); b.vz = 1.6; b.last = p; b.passTo = null; p.cool = 10; }
       snd.head();
     }
@@ -1195,10 +1302,10 @@ function mount(host, opts) {
     if (Math.abs(dx) > (dv ? 11 : 8) || Math.abs(dy) > (dv ? 13 : 7) || b.z > p.z + (dv ? 24 : 19)) return false;
     const shot = b.last && b.last.T !== T, lvlBonus = T.human >= 0 ? .05 : T.lvl * .05;
     if (b.sup && b.sup.team !== T.side) {
-      if (rng() < .1 + T.c.gkS * .05 + lvlBonus) { pop(p.x, p.y - 34, 'SAVED!', '#5ae0ff'); }
+      if (rng() < .1 + T.c.gkS * .05 + lvlBonus) { pop(p.x, p.y - 34, tr('cSaved'), '#5ae0ff'); }
       else { knock(p, sgn(b.vx), 60); p.cool = 40; return false; }
     } else if (shot && sp > 4.5 && rng() > .5 + T.c.gkS * .07 + lvlBonus) {
-      b.vx = -b.vx * .4; b.vy = (rng() - .5) * 4; b.vz = 2.2; b.last = p; b.sup = null; p.cool = 22; snd.post(); pop(p.x, p.y - 34, 'PARRY', '#f4efe6');
+      b.vx = -b.vx * .4; b.vy = (rng() - .5) * 4; b.vz = 2.2; b.last = p; b.sup = null; p.cool = 22; snd.post(); pop(p.x, p.y - 34, tr('cParry'), '#f4efe6');
       return true;
     }
     take(p); p.state = 'hold'; p.z = 0; p.vz = 0; p.mv = 0; snd.catch();
@@ -1245,7 +1352,7 @@ function mount(host, opts) {
       if (b.owner) { b.owner.x -= right ? 2 : -2; b.x = right ? FX1 : FX0; }
       else {
         const nearPost = Math.abs(b.y - GY0) < 3 || Math.abs(b.y - GY1) < 3;
-        b.x = right ? FX1 : FX0; b.vx = -b.vx * (nearPost ? .8 : .55); if (nearPost) { b.vy += (rng() - .5) * 2; snd.post(); pop(b.x, b.y - 20, 'POST!', '#f4efe6'); } else snd.bounce();
+        b.x = right ? FX1 : FX0; b.vx = -b.vx * (nearPost ? .8 : .55); if (nearPost) { b.vy += (rng() - .5) * 2; snd.post(); pop(b.x, b.y - 20, tr('cPost'), '#f4efe6'); } else snd.bounce();
         if (b.sup) b.sup = null;
       }
     }
@@ -1258,10 +1365,10 @@ function mount(host, opts) {
       if (p.role === 'gk') { if (keeperTry(p, sp)) break; continue; }
       if (p.z > 0) continue;
       if (Math.abs(b.x - p.x) > 7 || Math.abs(b.y - p.y) > 5 || b.z > 10) continue;
-      if (b.sup) { if (p.T.side !== b.sup.team && p.inv <= 0) { knock(p, sgn(b.vx), 50); p.cool = 30; pop(p.x, p.y - 30, 'WHAM!', SUPERS[b.sup.style].col); } continue; }
+      if (b.sup) { if (p.T.side !== b.sup.team && p.inv <= 0) { knock(p, sgn(b.vx), 50); p.cool = 30; pop(p.x, p.y - 30, tr('cWham'), SUPERS[b.sup.style].col); } continue; }
       if (sp > 5.2 && b.last && b.last.T !== p.T) {
         b.vx = -b.vx * .3 + (rng() - .5); b.vy = b.vy * .3 + (rng() - .5) * 2; b.vz = 1.5; b.last = p; b.passTo = null; p.cool = 8;
-        snd.head(); pop(p.x, p.y - 30, 'BLOCK', '#f4efe6'); continue;
+        snd.head(); pop(p.x, p.y - 30, tr('cBlock'), '#f4efe6'); continue;
       }
       take(p); break;
     }
@@ -1270,9 +1377,9 @@ function mount(host, opts) {
     st.lastScorer = st.ball.last;
     T.score++; st.scorer = T; st.sub = 'goal'; st.subT = 150; st.shake = 10;
     const b = st.ball; if (b.owner) { b.owner = null; b.vx = T.dir * 2; } b.sup = null;
-    const by = st.ball.last, who = by && by.T === T ? by.name.toUpperCase() : 'OWN GOAL';
-    banner('GOAL!', '#f2a516', by && by.T === T ? who + ' SCORES' : 'OWN GOAL', 130, true);
-    goalMsg(by && by.T === T ? `${by.name} scores for ${T.c.name}!` : `Own goal! ${T.c.name} take it.`);
+    const by = st.ball.last, mine = by && by.T === T;
+    banner(tr('cGoal'), '#f2a516', mine ? tr('cScores', by.name.toUpperCase()) : tr('cOwn'), 130, true);
+    goalMsg(mine ? tr('scoresFor', by.name, T.c.name) : tr('ownGoalMsg', T.c.name));
     const kit = T.kit;
     for (let i = 0; i < 40; i++) st.fx.push({ kind: 'conf', x: b.x + (rng() - .5) * 30, y: b.y, z: 10 + rng() * 20, vx: (rng() - .5) * 3 - T.dir * 1.5, vz: 1 + rng() * 3, t: 0, col: [kit.s, kit.tr, '#f4efe6', '#f2d23a'][i % 4] });
     snd.goal(); musicHold(2.4);
@@ -1301,11 +1408,11 @@ function mount(host, opts) {
       st.clock++;
       if (!st.golden && st.clock >= 90 * MIN_FR) {
         const [A, B] = st.teams;
-        if (A.score === B.score) { st.golden = true; snd.whistle(2); music(162, 1, 'epic'); kickoff(rng() < .5 ? 0 : 1); banner('GOLDEN GOAL', '#ff6ac8', 'NEXT GOAL WINS', 90); }
-        else { st.sub = 'end'; st.subT = 110; st.scorer = A.score > B.score ? A : B; snd.whistle(3); banner('FULL TIME', '#5ae0ff', '', 110); }
+        if (A.score === B.score) { st.golden = true; snd.whistle(2); music(162, 1, 'epic'); kickoff(rng() < .5 ? 0 : 1); banner(tr('cGolden'), '#ff6ac8', tr('cNext'), 90); }
+        else { st.sub = 'end'; st.subT = 110; st.scorer = A.score > B.score ? A : B; snd.whistle(3); banner(tr('cFull'), '#5ae0ff', '', 110); }
       }
     } else if (st.sub === 'goal') {
-      if (--st.subT <= 0) { if (st.golden) { st.sub = 'end'; st.subT = 60; snd.whistle(3); banner('FULL TIME', '#5ae0ff', '', 60); } else { kickoff(1 - st.scorer.side); } }
+      if (--st.subT <= 0) { if (st.golden) { st.sub = 'end'; st.subT = 60; snd.whistle(3); banner(tr('cFull'), '#5ae0ff', '', 60); } else { kickoff(1 - st.scorer.side); } }
     } else if (st.sub === 'end') { if (--st.subT <= 0) { finish(); return; } }
     st.teams.forEach(assignControl);
     for (const p of st.players) stepPlayer(p, live);
@@ -1323,16 +1430,16 @@ function mount(host, opts) {
     const [A, B] = st.teams, playing = mode === 'play' || mode === 'result';
     const key = [mode, playing && A.c.k, playing && B.c.k, A.score, B.score, Math.floor(st.clock / MIN_FR), st.golden, Math.floor(A.meter), Math.floor(B.meter), cups, match && match.two].join('|');
     if (key === hudKey) return; hudKey = key;
-    KK.round.textContent = !playing ? 'Kick off' : match.two ? 'Versus' : match.round < 0 ? ['Friendly · Easy', 'Friendly · Normal', 'Friendly · Hard'][match.lvl] : ROUNDS[match.round];
+    KK.round.textContent = !playing ? tr('kickoffH') : match.two ? tr('versusH') : match.round < 0 ? tr('friendlyLv')[match.lvl] : tr('rounds')[match.round];
     KK.fa.src = playing ? flagURL(A.c.k) : ''; KK.fb.src = playing ? flagURL(B.c.k) : '';
-    KK.na.textContent = playing ? A.c.name : 'Pick a team'; KK.nb.textContent = playing ? B.c.name : '–';
+    KK.na.textContent = playing ? A.c.name : tr('pickTeam'); KK.nb.textContent = playing ? B.c.name : '–';
     KK.ta.textContent = '1P'; KK.tb.textContent = match && match.two ? '2P' : 'CPU'; KK.tb.className = 'tag ' + (match && match.two ? 'p2' : 'cpu');
     KK.sa.textContent = playing ? A.score : '0'; KK.sb.textContent = playing ? B.score : '0';
-    KK.clock.textContent = playing ? (st.golden ? 'Golden goal' : Math.min(90, Math.floor(st.clock / MIN_FR)) + "' of 90") : '–';
+    KK.clock.textContent = playing ? (st.golden ? tr('golden') : tr('clockOf', Math.min(90, Math.floor(st.clock / MIN_FR)))) : '–';
     KK.ka.textContent = playing ? A.c.k : '–'; KK.kb.textContent = playing ? B.c.k : '–';
     KK.ma.style.width = (playing ? A.meter : 0) + '%'; KK.mb.style.width = (playing ? B.meter : 0) + '%';
     KK.ba.classList.toggle('full', playing && A.meter >= 100); KK.bb.classList.toggle('full', playing && B.meter >= 100);
-    if (playing && A.meter >= 100) { KK.msg.textContent = `${SUPERS[A.c.sup].name} ready!`; msgT = 0; } else if (!msgT) KK.msg.textContent = '';
+    if (playing && A.meter >= 100) { KK.msg.textContent = tr('ready', tr('sup')[A.c.sup]); msgT = 0; } else if (!msgT) KK.msg.textContent = '';
     KK.cups.textContent = String(cups);
   }
   function frameLoop(ts) {
