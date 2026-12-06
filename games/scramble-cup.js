@@ -4,10 +4,11 @@
 'use strict';
 
 const W = 256, H = 192, FW = 640;
+const RS = 4;                                              // canvas pixels per game pixel, for smooth sub-pixel movement
 // menu soundtrack lives next to this script: games/audio/scramble-cup-menu.mp3
 const MENU_TRACK = ((document.currentScript && document.currentScript.src) || 'games/scramble-cup.js').replace(/[^/]*$/, '') + 'audio/scramble-cup-menu.mp3';
 const FX0 = 28, FX1 = 612, FY0 = 54, FY1 = 184, CX = 320, CY = 119;
-const GY0 = CY - 19, GY1 = CY + 19, GH = 17, GD = 14;      // goal mouth, crossbar height, net depth
+const GY0 = CY - 24, GY1 = CY + 24, GH = 21, GD = 17;      // goal mouth, crossbar height, net depth
 const MIN_FR = 80;                                         // frames per match minute: 90 minutes is 2 minutes of play
 const INK = '#0b0a16';
 
@@ -376,7 +377,7 @@ function stadium(ta, tb, ka, kb) {
     for (const [x0, d] of [[FX0, 1], [FX1, -1]]) {
       const bx = x0 + d * 58, gx = x0 + d * 22;
       r(Math.min(x0, bx), CY - 40, 58, 1, L); r(Math.min(x0, bx), CY + 40, 58, 1, L); r(bx, CY - 40, 1, 81, L);
-      r(Math.min(x0, gx), CY - 26, 22, 1, L); r(Math.min(x0, gx), CY + 26, 22, 1, L); r(gx, CY - 26, 1, 53, L);
+      r(Math.min(x0, gx), CY - 31, 22, 1, L); r(Math.min(x0, gx), CY + 31, 22, 1, L); r(gx, CY - 31, 1, 63, L);
       r(x0 + d * 40, CY, 2, 1, L);
       for (let a = -60; a <= 60; a += 4) { const t = a * Math.PI / 180; const px = Math.round(x0 + d * 40 + d * Math.cos(t) * 26), py = Math.round(CY + Math.sin(t) * 22); if ((px - bx) * d > 0) r(px, py, 1, 1, L); }
     }
@@ -483,6 +484,8 @@ function placeKickoff(st, kt) {
   taker.x = CX - T.dir * 7; taker.y = CY; mate.x = CX - T.dir * 22; mate.y = CY + 26;
   const b = st.ball; Object.assign(b, { x: CX, y: CY, z: 0, vx: 0, vy: 0, vz: 0, owner: taker, sup: null, last: taker, passTo: null, wasPass: false });
   st.trail = []; st.teams.forEach(t => { t.ctrl = null; });
+  // everyone teleports to kickoff spots: forget the old positions so the frame doesn't blend across the pitch
+  for (const o of [...st.players, b]) o.ox = o.oy = o.oz = undefined;
 }
 // a still scene for the title screen and the shelf cartridge
 function posedState() {
@@ -523,70 +526,88 @@ function poseOf(p, st) {
   }
   return p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : 'stand';
 }
-function drawBall(g, st, cam) {
+const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad'];
+// build every sprite a match can show up front, so nothing is drawn (and outlined) mid-play
+function warmSprites(st) { for (const p of st.players) for (const pose of POSES) { spr(p.L, pose, false); spr(p.L, pose, true); } }
+// remember where everything was before a simulation step, so frames between steps can blend smoothly
+function snapPrev(st) {
+  for (const p of st.players) { p.ox = p.x; p.oy = p.y; p.oz = p.z; }
+  const b = st.ball; b.ox = b.x; b.oy = b.y; b.oz = b.z; st.ocam = st.cam;
+}
+// interpolated position of a player or the ball for this frame (alpha 0 = previous step, 1 = latest step)
+const lerpOf = (o, k, a) => { const v = o[k], p = o['o' + k]; return p === undefined ? v : p + (v - p) * a; };
+function drawBall(g, st, cam, q, a) {
   const b = st.ball, r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   for (const t of st.trail) {
-    const a = Math.max(0, t.t / 14), s = Math.max(1, Math.round(5 * a));
-    g.globalAlpha = a * .8; r(Math.round(t.x - cam - s / 2), Math.round(t.y - t.z - 3 - s / 2), s, s, t.col); g.globalAlpha = 1;
+    const ta = Math.max(0, t.t / 14), s = Math.max(1, Math.round(7 * ta));
+    g.globalAlpha = ta * .8; r(q(t.x - cam - s / 2), q(t.y - t.z - 5 - s / 2), s, s, t.col); g.globalAlpha = 1;
   }
-  const x = Math.round(b.x - cam), y = Math.round(b.y - b.z);
-  if (b.sup) { const S = SUPERS[b.sup.style]; g.globalAlpha = .55 + .3 * Math.sin(st.frame * .8); r(x - 5, y - 8, 11, 9, S.col); r(x - 4, y - 9, 9, 11, S.col); g.globalAlpha = 1; r(x - 3, y - 7, 7, 7, S.glow); }
-  r(x - 2, y - 6, 5, 5, INK); r(x - 3, y - 5, 7, 3, INK);
-  r(x - 2, y - 5, 5, 3, '#ffffff'); r(x - 1, y - 6, 3, 5, '#ffffff');
-  const f = Math.floor(b.spin) % 3;
-  if (f === 0) { r(x, y - 4, 1, 1, INK); r(x - 2, y - 5, 1, 1, '#4a4380'); }
-  else if (f === 1) { r(x - 1, y - 3, 1, 1, INK); r(x + 1, y - 5, 1, 1, INK); }
-  else { r(x + 1, y - 3, 1, 1, INK); r(x - 1, y - 5, 1, 1, '#4a4380'); }
+  const x = q(lerpOf(b, 'x', a) - cam), y = q(lerpOf(b, 'y', a) - lerpOf(b, 'z', a));
+  if (b.sup) { const S = SUPERS[b.sup.style]; g.globalAlpha = .55 + .3 * Math.sin(st.frame * .8); r(x - 6, y - 11, 13, 12, S.col); r(x - 5, y - 12, 11, 14, S.col); g.globalAlpha = 1; r(x - 4, y - 10, 9, 9, S.glow); }
+  // a 9x9 ball: ink outline, white body, soft shade bottom-right, patches that roll with the spin
+  r(x - 3, y - 9, 7, 9, INK); r(x - 4, y - 8, 9, 7, INK);
+  r(x - 2, y - 8, 5, 7, '#ffffff'); r(x - 3, y - 7, 7, 5, '#ffffff');
+  r(x - 2, y - 2, 5, 1, '#c9c1dc'); r(x + 2, y - 4, 1, 2, '#c9c1dc'); r(x + 3, y - 5, 1, 2, '#c9c1dc');
+  const f = Math.floor(b.spin) % 3, P = '#4a4380';
+  if (f === 0) { r(x - 1, y - 6, 3, 3, INK); r(x - 3, y - 4, 1, 2, P); r(x + 2, y - 8, 1, 1, P); }
+  else if (f === 1) { r(x - 2, y - 5, 3, 3, INK); r(x + 2, y - 3, 1, 1, P); r(x + 1, y - 8, 2, 1, P); }
+  else { r(x, y - 5, 3, 3, INK); r(x - 3, y - 7, 1, 2, P); r(x - 1, y - 2, 2, 1, P); }
 }
-function render(g, st) {
+// S: canvas pixels per game pixel. Drawing at S > 1 lets things move in fractions of a game pixel,
+// so running players and the following camera glide instead of jumping a whole chunky pixel at a time.
+// a: how far between the last two simulation steps this frame falls (see snapPrev).
+function render(g, st, S, a) {
+  S = S || 1; a = a === undefined ? 1 : a;
   g.imageSmoothingEnabled = false;
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.setTransform(S, 0, 0, S, 0, 0);
+  const q = v => Math.round(v * S) / S;
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const sh = st.shake > 0 ? (st.frame % 2 ? 2 : -2) : 0, cam = Math.round(st.cam);
+  const sh = st.shake > 0 ? (st.frame % 2 ? 2 : -2) : 0, cam = q(st.ocam === undefined ? st.cam : st.ocam + (st.cam - st.ocam) * a);
+  const PX = p => lerpOf(p, 'x', a), PY = p => lerpOf(p, 'y', a), PZ = p => lerpOf(p, 'z', a);
   const cheering = st.sub === 'goal' || st.sub === 'pose';
   g.translate(0, sh);
   g.drawImage(st.field[cheering && (st.frame >> 3) % 2 ? 1 : 0], -cam, 0);
   // shadows
   g.fillStyle = 'rgba(11,10,22,.35)';
-  for (const p of st.players) { const w = Math.max(6, 12 - Math.round(p.z / 5)); g.fillRect(Math.round(p.x - cam - w / 2), Math.round(p.y - 1), w, 3); }
-  const b = st.ball; { const w = Math.max(3, 6 - Math.round(b.z / 8)); g.fillRect(Math.round(b.x - cam - w / 2), Math.round(b.y - 1), w, 2); }
+  for (const p of st.players) { const w = Math.max(6, 12 - Math.round(p.z / 5)); g.fillRect(q(PX(p) - cam - w / 2), q(PY(p) - 1), w, 3); }
+  const b = st.ball; { const w = Math.max(4, 9 - Math.round(b.z / 8)); g.fillRect(q(PX(b) - cam - w / 2), q(PY(b) - 1), w, 3); }
   // depth-sorted players and ball
-  const list = st.players.slice().sort((a, c) => a.y - c.y);
+  const list = st.players.slice().sort((m, n) => m.y - n.y);
   let ballDone = false;
   const ballY = b.owner && b.owner.state === 'hold' ? b.owner.y + .5 : b.y;
   for (const p of list) {
-    if (!ballDone && ballY < p.y) { drawBall(g, st, cam); ballDone = true; }
-    const x = Math.round(p.x - cam);
+    if (!ballDone && ballY < p.y) { drawBall(g, st, cam, q, a); ballDone = true; }
+    const x = q(PX(p) - cam);
     if (x < -30 || x > W + 30) continue;
     if (p.inv > 0 && (st.frame >> 2) % 2 && p.state === 'run') continue;
     const left = p.face < 0, c = spr(p.L, poseOf(p, st), left);
-    g.drawImage(c, left ? x - (SW - SOX - 1) : x - SOX, Math.round(p.y - p.z) - SOY);
-    if (p.state === 'down') for (let i = 0; i < 3; i++) { const a = st.frame * .12 + i * 2.1; r(Math.round(x + (left ? 12 : -12) + Math.cos(a) * 6), Math.round(p.y - 16 + Math.sin(a) * 2), 2, 2, i % 2 ? '#f2d23a' : '#ffffff'); }
+    g.drawImage(c, left ? x - (SW - SOX - 1) : x - SOX, q(PY(p) - PZ(p)) - SOY);
+    if (p.state === 'down') for (let i = 0; i < 3; i++) { const t = st.frame * .12 + i * 2.1; r(q(x + (left ? 12 : -12) + Math.cos(t) * 6), q(PY(p) - 16 + Math.sin(t) * 2), 2, 2, i % 2 ? '#f2d23a' : '#ffffff'); }
   }
-  if (!ballDone) drawBall(g, st, cam);
+  if (!ballDone) drawBall(g, st, cam, q, a);
   // name tags: the ball carrier, and each human's player
   if (st.sub !== 'pose') for (const p of st.players) {
     if (p !== st.ball.owner && !(st.teams[p.T.side].human >= 0 && p === p.T.ctrl)) continue;
-    const nm = p.name.toUpperCase(), x = Math.round(p.x - cam - textW(nm) / 2);
-    textO(g, nm, x, Math.round(p.y) + 3, p === st.ball.owner ? '#f2d23a' : '#f4efe6');
+    const nm = p.name.toUpperCase(), x = q(PX(p) - cam - textW(nm) / 2);
+    textO(g, nm, x, q(PY(p)) + 3, p === st.ball.owner ? '#f2d23a' : '#f4efe6');
   }
   // control markers over the human-controlled players
   st.teams.forEach(T => {
     const p = T.ctrl; if (!p || T.human < 0 || st.sub === 'pose') return;
-    const x = Math.round(p.x - cam), y = Math.round(p.y - p.z) - 45 - ((st.frame >> 3) % 2);
+    const x = q(PX(p) - cam), y = q(PY(p) - PZ(p)) - 45 - ((st.frame >> 3) % 2);
     const col = T.human ? '#3fbf6a' : '#f2a516', lbl = T.human ? '2P' : '1P';
     r(x - 6, y - 1, 13, 8, INK); r(x - 5, y, 11, 6, col); text(g, lbl, x - 4, y + 1, INK);
     r(x - 2, y + 7, 5, 1, INK); r(x - 1, y + 8, 3, 1, INK); r(x - 1, y + 7, 3, 1, col); r(x, y + 8, 1, 1, col);
   });
   // effects
   for (const f of st.fx) {
-    const x = Math.round(f.x - cam), y = Math.round(f.y - f.z);
+    const x = q(f.x - cam), y = q(f.y - f.z);
     if (f.kind === 'dust') { g.globalAlpha = Math.max(0, 1 - f.t / 18); r(x - 2 - (f.t >> 2), y - 2 - (f.t >> 3), 3 + (f.t >> 1), 3, '#d8e8c0'); g.globalAlpha = 1; }
     else if (f.kind === 'conf') r(x, y, 2, 2, f.col);
     else if (f.kind === 'spark') { const s = 6 - (f.t >> 1); if (s > 0) { r(x - s, y, s * 2 + 1, 1, '#ffffff'); r(x, y - s, 1, s * 2 + 1, '#ffffff'); r(x - 1, y - 1, 3, 3, '#f2d23a'); } }
   }
-  for (const p of st.pops) { const y = Math.round(p.y - (40 - p.t) / 3); textO(g, p.s, Math.round(p.x - cam - textW(p.s) / 2), y, p.col); }
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (const p of st.pops) { const y = Math.round(p.y - (40 - p.t) / 3); textO(g, p.s, q(p.x - cam - textW(p.s) / 2), y, p.col); }
+  g.setTransform(S, 0, 0, S, 0, 0);
   // scoreboard
   r(0, 0, W, 18, INK); r(0, 17, W, 1, '#3a3466');
   const [A, B] = st.teams;
@@ -704,7 +725,7 @@ function mount(host, opts) {
   host.innerHTML = `
   <div class="sc">
     <div class="sc-cab"><div class="sc-screen">
-      <canvas width="${W}" height="${H}" data-la="pitch"></canvas>
+      <canvas width="${W * RS}" height="${H * RS}" data-la="pitch"></canvas>
       <div class="sc-ov"></div>
     </div></div>
     <aside class="sc-hud" aria-live="polite">
@@ -994,6 +1015,7 @@ function mount(host, opts) {
   function startMatch() {
     snd.wake(); music(146, .3, 'epic');
     st = newMatch(match.a, match.b, match.two ? [0, 1] : [0, -1], match.lvl !== undefined ? match.lvl : Math.max(0, match.round));
+    warmSprites(st);
     held.forEach(h => Object.assign(h, mkHeld()));
     mode = 'play'; modeT = 0; paused = false; show('');
     kickoff(rng() < .5 ? 0 : 1, true);
@@ -1397,10 +1419,12 @@ function mount(host, opts) {
   function camera(snap) {
     const b = st.ball, tx = clamp(b.x - W / 2 + (b.owner ? b.owner.face * 26 : b.vx * 8), 0, FW - W);
     st.camX = snap ? tx : st.camX + (tx - st.camX) * .1; st.cam = st.camX;
+    if (snap) st.ocam = undefined;
   }
   function step() {
     st.frame++; modeT++;
     if (mode !== 'play' || paused) { if (mode !== 'play') stepFx(); return; }
+    snapPrev(st);
     stepFx();
     const live = st.sub === 'live';
     if (st.sub === 'ready') { if (--st.subT <= 0) { st.sub = 'live'; snd.whistle(1); } }
@@ -1447,7 +1471,9 @@ function mount(host, opts) {
     if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;
     let n = 0;
     while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
-    render(g, st); hud(); syncMenu();
+    // blend between the last two steps so motion is smooth on any refresh rate (120/144 Hz screens included)
+    const alpha = mode === 'play' && !paused ? Math.min(1, acc / (1000 / 60)) : 1;
+    render(g, st, RS, alpha); hud(); syncMenu();
   }
   toTitle();
   raf = requestAnimationFrame(frameLoop);
