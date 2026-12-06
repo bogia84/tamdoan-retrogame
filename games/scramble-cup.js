@@ -1355,7 +1355,9 @@ function mount(host, opts) {
   const meterAdd = (T, v) => { T.meter = Math.min(100, T.meter + v); };
   function pspd(p) {
     const T = p.T; let s = 1.12 + T.c.spd * .06;
-    if (st.ball.owner === p) s *= .88;
+    const own = st.ball.owner;
+    if (own === p) s *= p.role === 'f' ? 1.04 : .88;            // strikers dribble at full pace
+    else if (own && own.T === T && p.role === 'f') s *= 1.12;   // teammates sprint forward in attack
     if (T.human < 0) s *= .9 + T.lvl * .05;
     return s;
   }
@@ -1519,10 +1521,18 @@ function mount(host, opts) {
       }
     }
     let [hx, hy] = home(p);
-    if (own && own.T === T) { hx = clamp(hx + T.dir * 50, FX0 + 18, FX1 - 18); }
+    const attacking = own && own.T === T;
+    if (attacking) {
+      // the whole team pushes up: defenders step past halfway, forwards run ahead of the ball
+      const d = T.dir, fwd = p.i >= 3;
+      hx += d * (fwd ? 110 : 80);
+      if (fwd) hx = d > 0 ? Math.max(hx, b.x + 46) : Math.min(hx, b.x - 46);
+      else hx = d > 0 ? Math.max(hx, b.x - 60) : Math.min(hx, b.x + 60);
+      hx = clamp(hx, FX0 + 18, FX1 - 18);
+    }
     else if (p === T.second && own) { const gx = ownGoalX(T); hx = b.x + (gx - b.x) * .28; hy = b.y + (CY - b.y) * .3; }
     const dx = hx - p.x, dy = hy - p.y;
-    if (Math.abs(dx) + Math.abs(dy) > 6) go(p, dx, dy, sp * .85);
+    if (Math.abs(dx) + Math.abs(dy) > 6) go(p, dx, dy, attacking ? sp : sp * .85);
     else { p.mv = 0; const bx = b.x - p.x; if (Math.abs(bx) > 6) turn(p, sgn(bx)); }
   }
   function aiKeeper(p) {
@@ -1543,7 +1553,7 @@ function mount(host, opts) {
     }
     if (!b.owner && !b.sup && dxg < 54 && Math.abs(b.y - CY) < 38 && Math.hypot(b.vx, b.vy) < 3.2) return go(p, b.x - p.x, b.y - p.y, spd * 1.1);
     const ty = dxg < 320 ? clamp(CY + (b.y - CY) * .6, GY0 + 3, GY1 - 3) : CY;
-    const tx = homeX + d * clamp((320 - dxg) / 30, 0, 10);
+    const tx = homeX + d * (clamp((320 - dxg) / 30, 0, 10) + (b.owner && b.owner.T === T && b.owner !== p ? 22 : 0));   // keeper steps up when we attack
     if (Math.hypot(tx - p.x, ty - p.y) > 2) go(p, tx - p.x, ty - p.y, spd); else p.mv = 0;
     p.face = d;
   }
