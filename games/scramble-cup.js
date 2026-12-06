@@ -18,12 +18,6 @@ const STR = {
     rounds: ['Tứ kết', 'Bán kết', 'Chung kết'],
     sup: { rocket: 'Sao Chổi', zigzag: 'Sấm Sét', hop: 'Thỏ Nhảy', curve: 'Chuối Xoáy' },
     pitch: 'Sân Scramble Cup', kickoffH: 'Giao bóng', superH: 'Siêu cú sút', cupsH: 'Cúp đã giành', guideH: 'Hướng dẫn',
-    guide: [
-      ['Người chơi 1', [[['W', 'A', 'S', 'D'], 'Di chuyển'], [['J'], 'Chuyền / xoạc bóng'], [['K'], 'Sút'], [['L', 'Space'], 'Nhảy']]],
-      ['Người chơi 2', [[['←', '↑', '↓', '→'], 'Di chuyển'], [['.'], 'Chuyền / xoạc bóng'], [['/'], 'Sút'], [['Shift'], 'Nhảy']]],
-      ['Khác', [[['P'], 'Tạm dừng'], [['M'], 'Bật / tắt nhạc']]]
-    ],
-    guideTips: ['Đứng sát người giữ bóng rồi bấm sút: túm áo và tát!', 'Thanh siêu nhấp nháy: cú sút tiếp theo là siêu cú sút.'],
     pause: 'Dừng', soundOn: 'Âm: bật', soundOff: 'Âm: tắt', musicOn: 'Nhạc: bật', musicOff: 'Nhạc: tắt',
     move: 'Di chuyển', passA: 'Chuyền hoặc xoạc', shootA: 'Sút', jumpA: 'Nhảy', pass: 'CHUYỀN', shoot: 'SÚT', jump: 'NHẢY',
     keys: `<kbd>WASD</kbd> di chuyển · <kbd>J</kbd> chuyền hoặc xoạc bóng · <kbd>K</kbd> sút (sát người giữ bóng: túm áo và tát!) · <kbd>L</kbd>/<kbd>Space</kbd> nhảy<br>
@@ -56,12 +50,6 @@ const STR = {
     rounds: ['Quarter-final', 'Semi-final', 'Final'],
     sup: { rocket: 'Comet Drive', zigzag: 'Thunder Zig', hop: 'Bunny Hop', curve: 'Banana Swirl' },
     pitch: 'Scramble Cup pitch', kickoffH: 'Kick off', superH: 'Super shot', cupsH: 'Cups won', guideH: 'How to play',
-    guide: [
-      ['Player 1', [[['W', 'A', 'S', 'D'], 'Move'], [['J'], 'Pass / slide tackle'], [['K'], 'Shoot'], [['L', 'Space'], 'Jump']]],
-      ['Player 2', [[['←', '↑', '↓', '→'], 'Move'], [['.'], 'Pass / slide tackle'], [['/'], 'Shoot'], [['Shift'], 'Jump']]],
-      ['Other', [[['P'], 'Pause'], [['M'], 'Music on / off']]]
-    ],
-    guideTips: ['Shoot next to a ball carrier: grab and slap!', 'Super bar flashing: your next shot is a super shot.'],
     pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', musicOn: 'Music on', musicOff: 'Music off',
     move: 'Move', passA: 'Pass or tackle', shootA: 'Shoot', jumpA: 'Jump', pass: 'PASS', shoot: 'SHOOT', jump: 'JUMP',
     keys: `<kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot (next to a ball carrier: grab and slap!) · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
@@ -1020,16 +1008,7 @@ const CSS = `
 .sc-keys{margin-top:1.1em;font-size:13px;color:var(--sc-dim)}
 .sc-keys kbd{font:11px var(--sc-px);background:#2a2450;border:1px solid #4a4380;border-radius:4px;padding:2px 5px;color:#fff}
 .sc-guide{border-top:2px solid var(--sc-edge);padding-top:12px}
-.sc-guide .sc-keys{margin:0;display:grid;gap:12px}
-.sc-guide h4{margin:0 0 -4px;font:10px var(--sc-px);font-weight:400;color:#f2a516}
-.sc-guide h4:nth-of-type(2){color:#3fbf6a}.sc-guide h4:nth-of-type(3){color:var(--sc-dim)}
-.sc-guide dl{margin:0;display:grid;grid-template-columns:118px 1fr;gap:6px 10px;align-items:center;background:#16132b;border:1px solid var(--sc-edge);border-radius:10px;padding:8px 10px}
-.sc-guide dt{display:flex;gap:3px;flex-wrap:wrap}
-.sc-guide dd{margin:0;color:var(--sc-ink);font-size:14px;line-height:1.3}
-.sc-guide kbd{min-width:22px;text-align:center;padding:4px 5px;box-shadow:0 2px 0 #0b0a16}
-.sc-guide ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-.sc-guide li{position:relative;padding-left:16px;font-size:13px;line-height:1.4}
-.sc-guide li::before{content:"";position:absolute;left:0;top:.45em;width:7px;height:7px;background:#5ae0ff}
+.sc-guide .sc-keys{margin:0;line-height:1.9}
 .sc-head{font:clamp(10px,2.2vw,15px)/1.4 var(--sc-px);margin:0 0 .7em;color:#fff}
 .sc-head b{font-weight:400;color:#f2a516}.sc-head b.p2{color:#3fbf6a}
 .sc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1vw,8px);max-width:540px;margin:0 auto .7em}
@@ -1276,9 +1255,7 @@ function mount(host, opts) {
     root.classList.toggle('vi', LANG === 'vi'); root.lang = LANG;
     root.querySelectorAll('[data-l]').forEach(el => { el.textContent = tr(el.dataset.l); });
     root.querySelectorAll('[data-la]').forEach(el => { el.setAttribute('aria-label', tr(el.dataset.la)); });
-    KK.guide.innerHTML = tr('guide').map(([who, rows]) => `<h4>${who}</h4><dl>${rows.map(([ks, what]) =>
-      `<dt>${ks.map(k => `<kbd>${k}</kbd>`).join('')}</dt><dd>${what}</dd>`).join('')}</dl>`).join('') +
-      `<ul>${tr('guideTips').map(t => `<li>${t}</li>`).join('')}</ul>`;
+    KK.guide.innerHTML = tr('keys').replace(/\s*·\s*/g, '<br>');
     setMuteLabel(); setMusic(mOn); hudKey = '';
   }
   function setLang(l) { LANG = l; try { localStorage.setItem('scrambleCupLang', l); } catch (e) {} applyLang(); }
