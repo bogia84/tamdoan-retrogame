@@ -113,6 +113,289 @@ const SUPERS = {
   hop:    { col: '#ff6ac8', glow: '#f4efe6' },
   curve:  { col: '#f2d23a', glow: '#3fbf6a' }
 };
+/* ---------- club mascots for the super-shot cut-in: original 16x16 pixel portraits ----------
+   a/b/c are the club's main, dark and accent colours; the other letters are fixed (see MPAL). */
+const MASCOTS = {
+  lion: [
+    '....cc.cc.cc....',
+    '..cccccccccccc..',
+    '.cccaaaaaaaaccc.',
+    '.ccaaaaaaaaaacc.',
+    'ccakkaaaaaakkacc',
+    'ccawkaaaaaakwacc',
+    'ccaaaaaaaaaaaacc',
+    'ccaaaaabbaaaaacc',
+    '.ccaaabkkbaaacc.',
+    '.ccaaaabbaaaacc.',
+    '..ccaawrrwaacc..',
+    '..cccaawwaaccc..',
+    '...cccaaaaccc...',
+    '....cccccccc....',
+    '.....cccccc.....'],
+  rooster: [
+    '......r.r.r.....',
+    '.....rrrrrrr....',
+    '......rrrrr.....',
+    '.....aaaaaaa....',
+    '....aaaaaaaaa...',
+    '...aaaakwaaaa...',
+    '..yyyaakkaaaaa..',
+    '.yyyyyaaaaaaaa..',
+    '..yyyraaaaaaaaa.',
+    '....rraaaaaaaacc',
+    '....rraaaaaaaccc',
+    '.....aaaaaaaccc.',
+    '.....baaaaaaccc.',
+    '......bbaaaacc..',
+    '.......bbbbb....'],
+  wolf: [
+    '.a............a.',
+    '.aa..........aa.',
+    '.aba........aba.',
+    '.abaaaaaaaaaaba.',
+    '.aaaaaaaaaaaaaa.',
+    'aakkaaaaaaaakkaa',
+    'aaawkaaaaaakwaaa',
+    'aaaaaaaaaaaaaaaa',
+    '.aaaawwwwwwaaaa.',
+    '..aaawwkkwwaaa..',
+    '..aaawwwwwwaaa..',
+    '...aawrrrrwaa...',
+    '...aaawwwwaaa...',
+    '....aaaaaaaa....',
+    '.....cccccc.....',
+    '....cccccccc....'],
+  ninja: [
+    '.....aaaaaa.....',
+    '...aaaaaaaaaa...',
+    '..aaaaaaaaaaaa..',
+    '..aaaaaaaaaaaacc',
+    '.aaaaaaaaaaaaacc',
+    '.acccccccccccac.',
+    '.awkkwwwwwwkkwa.',
+    '.awwkwwwwwwkwwa.',
+    '.aaaaaaaaaaaaaa.',
+    '.abaaaaaaaaaaba.',
+    '..abaaaaaaaaba..',
+    '...aaaaaaaaaa...',
+    '....bbbbbbbb....',
+    '...cccccccccc...'],
+  bull: [
+    'w..............w',
+    'ww............ww',
+    '.ww..........ww.',
+    '..wwaaaaaaaaww..',
+    '...aaaaaaaaaa...',
+    '..aaaaaaaaaaaa..',
+    '..akkaaaaaakka..',
+    '..aawkaaaakwaa..',
+    '...aaaaaaaaaa...',
+    '...abbbbbbbba...',
+    '...bbkbbbbkbb...',
+    '...bbbbyybbbb...',
+    '....bbyyyybb....',
+    '.....cccccc.....',
+    '....cccccccc....'],
+  viking: [
+    'w..............w',
+    'ww....gggg....ww',
+    '.ww.gggggggg.ww.',
+    '..wggggggggggw..',
+    '..gggggggggggg..',
+    '..aaaaaaaaaaaa..',
+    '..ffffffffffff..',
+    '..fkkffffffkkf..',
+    '..ffwkffffkwff..',
+    '..ffffffffffff..',
+    '..offffffffffo..',
+    '..ooofrrrrfooo..',
+    '..oooooooooooo..',
+    '...oooooooooo...',
+    '....oooooooo....',
+    '.....oooooo.....'],
+  eagle: [
+    '....a......a....',
+    '...aaa....aaa...',
+    '..aaaaaaaaaaaa..',
+    '..aaaaaaaaaaaa..',
+    '.aakkaaaaaakkaa.',
+    '.aawwkaaaakwwaa.',
+    '.aawkkaaaakkwaa.',
+    '.aaaaayyyyaaaaa.',
+    '..aaaayyyyaaaa..',
+    '..baaaayyaaaab..',
+    '..bbaaayyaaabb..',
+    '...bbbaaaabbb...',
+    '....bbbbbbbb....',
+    '.....cccccc.....',
+    '....cccccccc....'],
+  robot: [
+    '.......c........',
+    '.......k........',
+    '..aaaaaaaaaaaa..',
+    '.aaaaaaaaaaaaaa.',
+    '.akkkkkkkkkkkka.',
+    '.akcckkkkkkccka.',
+    '.akcckkkkkkccka.',
+    '.akkkkkkkkkkkka.',
+    'gaaaaaaaaaaaaaag',
+    'gaaabkbkbkbkaaag',
+    '.aaaaaaaaaaaaaa.',
+    '..bbbbbbbbbbbb..',
+    '....gggggggg....',
+    '...cccccccccc...'],
+  whale: [
+    '...........w.w..',
+    '............w...',
+    '.....aaaaaa.w...',
+    '...aaaaaaaaaa...',
+    '..aaaaaaaaaaaa..',
+    '.aakkaaaaaaaaab.',
+    '.aawkaaaaaaaaabb',
+    'aaaaaaaaaaaaaab.',
+    'awwwwwwwwwwwabb.',
+    '.wwrrrrwwwwwab..',
+    '..wwwwwwwwwab...',
+    '...wwwwwwwab....',
+    '.....cccc.......'],
+  cat: [
+    '.a............a.',
+    '.aa..........aa.',
+    '.apa........apa.',
+    '.aaaaaaaaaaaaaa.',
+    'aaaaaaaaaaaaaaaa',
+    'aayykaaaaaakyyaa',
+    'aayykaaaaaakyyaa',
+    'aaaaaaaaaaaaaaaa',
+    '.aaaaaaappaaaaa.',
+    '.kaaaaakkaaaaak.',
+    '..aaaakaakaaaa..',
+    '...aaaaaaaaaa...',
+    '....aaaaaaaa....',
+    '.....cccccc.....',
+    '....cccyyccc....'],
+  dino: [
+    '.....aaaaaaa....',
+    '....aaaaaaaaaa..',
+    '...caaakkaaaaaa.',
+    '..ccaaawkaaaaaaa',
+    '.ccaaaaaaaaaaaaa',
+    '.caaaaaaaaaaakaa',
+    'ccaaaaaaawwwwwww',
+    '.caaaaaaarrrrrr.',
+    '.caaaaaaawwwwww.',
+    '..aaaaaaaaaaaaa.',
+    '..aaaaaaaaaaaa..',
+    '...aaaaaaaa.....',
+    '...bbbbbbbb.....',
+    '..cccccccccc....'],
+  knight: [
+    '.......aa.......',
+    '......aaaa......',
+    '.......aa.......',
+    '....gggggggg....',
+    '...gggggggggg...',
+    '..gggggggggggg..',
+    '..gkkkkkkkkkkg..',
+    '..gkyykkkkyykg..',
+    '..gkkkkkkkkkkg..',
+    '..gggggggggggg..',
+    '..ggkgkggkgkgg..',
+    '...gggggggggg...',
+    '....aaaaaaaa....',
+    '...aaccaaccaa...',
+    '..aaaaaaaaaaaa..'],
+  panda: [
+    '.kk..........kk.',
+    'kkkk........kkkk',
+    'kkkwwwwwwwwwwkkk',
+    '.kwwwwwwwwwwwwk.',
+    '.wwwwwwwwwwwwww.',
+    'wwkkkwwwwwwkkkww',
+    'wkkwkkwwwwkkwkkw',
+    'wkkkkkwwwwkkkkkw',
+    'wwkkkwwwwwwkkkww',
+    'wwwwwwwkkwwwwwww',
+    '.wwwwwwkkwwwwww.',
+    '.wwwwwkwwkwwwww.',
+    '..wwwwwwwwwwww..',
+    '...wwwwwwwwww...',
+    '....cccccccc....',
+    '...cccccccccc...']
+};
+const MASCOT_OF = {
+  GAM: ['lion', '#f6c21b', '#c4920a', '#c8561e'], SBTC: ['rooster', '#f4efe6', '#c9c1dc', '#ec1c8e'],
+  TF: ['wolf', '#d8262e', '#931419', '#f6c21b'], TS: ['ninja', '#2a2a34', '#16161c', '#e0302c'],
+  SGB: ['bull', '#c81e2e', '#86101c', '#f6c21b'], CES: ['wolf', '#3a3440', '#221e28', '#e0302c'],
+  MVK: ['viking', '#2a4fb8', '#18307a', '#f4efe6'], EVS: ['eagle', '#22306e', '#141c46', '#5ae0ff'],
+  BOX: ['robot', '#f27a16', '#b04f06', '#5ae0ff'], TW: ['whale', '#2d8fe0', '#1a5ea0', '#f4efe6'],
+  LX: ['cat', '#6a3ab8', '#43207a', '#f6c21b'], FCU: ['cat', '#e0559e', '#9e2a66', '#f4efe6'],
+  SGD: ['dino', '#2a9d4a', '#176630', '#f6c21b'], SGW: ['knight', '#8a1a2a', '#5a0e1a', '#f6c21b'],
+  CBC: ['robot', '#1fa8a0', '#10706a', '#b8ff4a'], ZEN: ['panda', '#f4efe6', '#c9c1dc', '#1fa8a0']
+};
+const MPAL = { w: '#f4efe6', k: '#0b0a16', r: '#e0302c', y: '#f6c21b', f: '#eebb88', g: '#9a94b8', p: '#ff9ab8', o: '#c8561e' };
+const MASC = {};
+function mascot(k) {
+  if (MASC[k]) return MASC[k];
+  const [tpl, a, b, c] = MASCOT_OF[k], rows = MASCOTS[tpl], m = cv(18, rows.length + 2), [, r] = pen(m);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { const col = ch === 'a' ? a : ch === 'b' ? b : ch === 'c' ? c : MPAL[ch]; if (col) r(x + 1, y + 1, 1, 1, col); }));
+  outline(m);
+  return (MASC[k] = m);
+}
+const CUT_T = 84;                                // frames the action freezes for the super-shot cut-in
+// the Tsubasa-style cut-in: the world freezes, a slanted band slams across with the club mascot and the shot's name
+function drawCutin(g, st) {
+  const c = st.cutin, T = c.T, t = c.t, S = SUPERS[T.c.sup], kit = T.kit, d = T.dir;
+  const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const ease = v => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
+  const inK = ease(t / 10), outK = t > CUT_T - 10 ? ease((t - (CUT_T - 10)) / 10) : 0;
+  const slide = (1 - inK) * -d * W + outK * d * W;
+  g.fillStyle = `rgba(11,10,22,${.6 * (1 - outK)})`; g.fillRect(0, 18, W, H - 18);
+  if (t < 5) { g.globalAlpha = 1 - t / 5; r(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
+  const y0 = 44, y1 = 150, sk = 18;
+  g.save(); g.translate(Math.round(slide), 0);
+  // the band: a slanted parallelogram in the club colours
+  const band = () => { g.beginPath(); g.moveTo(-40, y0 + sk); g.lineTo(W + 40, y0 - sk); g.lineTo(W + 40, y1 - sk); g.lineTo(-40, y1 + sk); g.closePath(); };
+  g.fillStyle = INK; g.save(); g.translate(0, -4); band(); g.fill(); g.translate(0, 8); band(); g.fill(); g.restore();
+  band(); g.fillStyle = shade(kit.s, .55); g.fill();
+  g.save(); band(); g.clip();
+  // burst of rays behind the mascot
+  const mx = d > 0 ? 62 : W - 62, my = (y0 + y1) / 2 + (d > 0 ? 6 : -6);
+  for (let i = 0; i < 16; i++) {
+    const a0 = i / 16 * Math.PI * 2 + t * .05, a1 = a0 + Math.PI / 20;
+    g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a0) * 220, my + Math.sin(a0) * 220); g.lineTo(mx + Math.cos(a1) * 220, my + Math.sin(a1) * 220); g.closePath();
+    g.fillStyle = i % 2 ? S.col : shade(kit.s, .8); g.globalAlpha = i % 2 ? .55 : .35; g.fill();
+  }
+  g.globalAlpha = 1;
+  // speed lines racing the way the club attacks
+  for (let i = 0; i < 14; i++) {
+    const ly = y0 - sk + 6 + ((i * 37) % (y1 - y0 + sk * 2 - 12)), len = 20 + (i * 13) % 40, sp = 9 + i % 4 * 3;
+    let lx = ((i * 71 + t * sp) % (W + 80)) - 40; if (d < 0) lx = W - lx;
+    g.globalAlpha = .7; r(Math.round(lx - (d > 0 ? len : 0)), ly, len, 1 + (i % 3 === 0), '#ffffff');
+  }
+  g.globalAlpha = 1;
+  g.restore();
+  // the mascot punches in big, then settles and bobs
+  const m = mascot(T.c.k), punch = t < 16 ? 1 + (1 - t / 16) * .6 : 1, k = Math.round(5 * punch);
+  const mw = m.width * k, mh = m.height * k, bob = t >= 16 ? Math.round(Math.sin(t * .35) * 2) : 0;
+  const jx = t >= 10 && t < 22 ? (t % 2 ? 2 : -2) : 0;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(d > 0 ? m : (MASC[T.c.k + '<'] = MASC[T.c.k + '<'] || flipped(m)),Math.round(mx - mw / 2) + jx, Math.round(my - mh / 2) + bob, mw, mh);
+  // shot name, shooter and club
+  if (t >= 12) {
+    const tk = ease((t - 12) / 8), off = Math.round((1 - tk) * d * 60);
+    const nm = tr('sup')[T.c.sup].toUpperCase(), nk = textW(nm, 3) <= 140 ? 3 : 2;
+    const pn = c.p.name.toUpperCase(), cn = T.c.name.toUpperCase();
+    const cx = d > 0 ? 182 : 74, ty = my - 22;
+    textO(g, pn, Math.round(cx - textW(pn, 2) / 2) + off, ty, '#ffffff', 2);
+    textO(g, nm, Math.round(cx - textW(nm, nk) / 2) + off, ty + 16, (st.frame >> 2) % 2 ? '#ffffff' : S.col, nk);
+    textO(g, cn, Math.round(cx - textW(cn) / 2) + off, ty + 16 + nk * 6 + 6, S.glow);
+  }
+  g.restore();
+  // cinema bars
+  const bh = Math.round(16 * inK * (1 - outK));
+  r(0, 18, W, bh, INK); r(0, H - bh, W, bh, INK);
+}
 const SKINS = [['#f8d6ae', '#dcaa7e'], ['#eebb88', '#c98d5a'], ['#c98c5c', '#9c6236'], ['#9a6440', '#6e4426'], ['#6e4630', '#4a2c1c']];
 const HAIRS = ['#1a1410', '#4a2a16', '#8a4a22', '#e0b040', '#c8561e'];
 const STYLES = ['short', 'spiky', 'bowl', 'pony', 'buzz', 'curly', 'band'];
@@ -431,6 +714,7 @@ function Sound() {
   api.jump = () => tone(300, .08, 'square', .03, 300);
   api.head = () => { tone(420, .05, 'square', .05, -120); noise(.05, .12, 1800, 500); };
   api.catch = () => { tone(200, .07, 'triangle', .09, 60); noise(.05, .1, 1200, 400); };
+  api.cutin = () => { noise(.35, .2, 7000, 600); tone(70, .7, 'sine', .18, -25); seq([196, 0, 392, 0, 523, 659, 784], .055, 'square', .05); };
   api.super = () => { seq([392, 523, 659, 784, 1047], .045, 'sawtooth', .045); noise(.4, .22, 3000, 200, .2); };
   api.whistle = n => { for (let i = 0; i < (n || 1); i++) { tone(2350, .2, 'square', .03, 0, i * .26); tone(2210, .2, 'square', .02, 0, i * .26); } };
   api.goal = () => { noise(1.6, .16, 1400, 500); seq([523, 659, 784, 1047, 0, 784, 1047, 1319, 1319], .09, 'square', .05); };
@@ -466,7 +750,7 @@ function mkPlayer(T, i) {
 function newMatch(a, b, humans, lvl) {
   const ta = TEAMS[a], tb = TEAMS[b];
   let kb = tb.kit; if (colDist(ta.kit.s, kb.s) < 130) kb = tb.away;
-  const st = { frame: 0, camX: CX - W / 2, cam: CX - W / 2, clock: 0, sub: 'ready', subT: 60, golden: false, fx: [], trail: [], pops: [], banner: null, shake: 0, scorer: null };
+  const st = { frame: 0, camX: CX - W / 2, cam: CX - W / 2, clock: 0, sub: 'ready', subT: 60, golden: false, fx: [], trail: [], pops: [], banner: null, shake: 0, scorer: null, cutin: null, slow: 0 };
   st.teams = [mkTeam(0, a, ta.kit, humans[0], lvl), mkTeam(1, b, kb, humans[1], lvl)];
   st.players = [];
   st.teams.forEach(T => { for (let i = 0; i < 5; i++) st.players.push(mkPlayer(T, i)); });
@@ -585,6 +869,8 @@ function render(g, st, S, a) {
     if (p.state === 'down') for (let i = 0; i < 3; i++) { const t = st.frame * .12 + i * 2.1; r(q(x + (left ? 12 : -12) + Math.cos(t) * 6), q(PY(p) - 16 + Math.sin(t) * 2), 2, 2, i % 2 ? '#f2d23a' : '#ffffff'); }
   }
   if (!ballDone) drawBall(g, st, cam, q, a);
+  // slow motion after a super shot: a cool tint over the pitch
+  if (st.slow > 0 && !st.cutin) { g.fillStyle = `rgba(40,30,110,${Math.min(.22, st.slow * .012)})`; g.fillRect(0, 0, W, H); }
   // name tags: the ball carrier, and each human's player
   if (st.sub !== 'pose') for (const p of st.players) {
     if (p !== st.ball.owner && !(st.teams[p.T.side].human >= 0 && p === p.T.ctrl)) continue;
@@ -632,6 +918,8 @@ function render(g, st, S, a) {
     else textO(g, bn.s, 128 - (w >> 1), y, bn.col, k);
     if (bn.sub) textO(g, bn.sub, 128 - (textW(bn.sub) >> 1), y + 6 * k + 4, '#ffffff');
   }
+  if (st.cutin) drawCutin(g, st);
+  else if (st.slow > 0) { const h = Math.min(16, st.slow); r(0, 18, W, h, INK); r(0, H - h, W, h, INK); }
 }
 
 /* ---------- styles for the game shell ---------- */
@@ -1090,7 +1378,15 @@ function mount(host, opts) {
     for (const q of st.players) if (q.T !== p.T && q.state !== 'down') { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } }
     return [best, bd];
   }
-  function shoot(p, aim, sup) {
+  // a super shot first freezes the match for the mascot cut-in; step() fires it when the cut-in ends
+  function startCutin(p, aim) {
+    if (st.cutin) return;
+    st.cutin = { p, T: p.T, aim, t: 0 };
+    if (p.z === 0) { p.state = 'kick'; p.t = 12; } p.mv = 0;
+    snd.cutin(); musicHold(1.8);
+  }
+  function shoot(p, aim, sup, go) {
+    if (sup && !go) return startCutin(p, aim);
     const T = p.T, b = st.ball, gx = goalX(T) + T.dir * 6, air = p.z > 2;
     const ty = sup ? CY + aim * 9 + (rng() - .5) * 6 : CY + (aim ? aim * 13 : (rng() - .5) * 26) + (rng() - .5) * 8;
     if (b.owner === p) release(p); else { b.last = p; b.passTo = null; b.wasPass = false; }
@@ -1432,6 +1728,18 @@ function mount(host, opts) {
     st.frame++; modeT++;
     if (mode !== 'play' || paused) { if (mode !== 'play') stepFx(); return; }
     snapPrev(st);
+    if (st.cutin) {
+      const c = st.cutin;
+      if (++c.t >= CUT_T) {
+        st.cutin = null;
+        const o = st.ball.owner;
+        // fire unless someone else grabbed the ball in the frame the cut-in started
+        if (!o || o === c.p) { shoot(c.p, c.aim, true, true); st.slow = 46; }
+      }
+      held.forEach(h => { h.pass = h.shoot = h.jump = 0; });   // presses during the freeze don't carry over
+      return;
+    }
+    if (st.slow > 0) st.slow--;
     stepFx();
     const live = st.sub === 'live';
     if (st.sub === 'ready') { if (--st.subT <= 0) { st.sub = 'live'; snd.whistle(1); } }
@@ -1475,7 +1783,9 @@ function mount(host, opts) {
   }
   function frameLoop(ts) {
     raf = requestAnimationFrame(frameLoop);
-    if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;
+    // slow motion right after a super shot: the simulation runs at ~30% speed, easing back to full
+    const rate = mode === 'play' && !st.cutin && st.slow > 0 ? (st.slow > 12 ? .3 : .3 + (12 - st.slow) * .058) : 1;
+    if (!last) last = ts; acc += Math.min(100, ts - last) * rate; last = ts;
     let n = 0;
     while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
     // blend between the last two steps so motion is smooth on any refresh rate (120/144 Hz screens included)
