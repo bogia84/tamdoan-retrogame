@@ -43,7 +43,7 @@ const STR = {
     cKick: 'GIAO BÓNG', cGolden: 'BÀN THẮNG VÀNG', cSuper: 'SIÊU CÚ SÚT!', cSteal: 'CƯỚP!', cHeader: 'ĐÁNH ĐẦU!', cVolley: 'VÔ LÊ!',
     cSaved: 'CỨU THUA!', cParry: 'ĐẤM BÓNG', cPost: 'CỘT DỌC!', cWham: 'BỤP!', cBlock: 'CHẶN', cGoal: 'VÀO!', cScores: n => `${n} GHI BÀN`,
     cOwn: 'PHẢN LƯỚI', cNext: 'AI GHI BÀN SẼ THẮNG', cFull: 'HẾT GIỜ',
-    cGrab: 'TÚM!', cSlap: 'BẠT TAI!', cPunch: 'BỐP!', cKO: 'HẠ GỤC!'
+    cGrab: 'TÚM!', cSlap: 'BẠT TAI!', cPunch: 'BỐP!', cKO: 'HẠ GỤC!', cCry: 'HU HU!'
   },
   en: {
     rounds: ['Quarter-final', 'Semi-final', 'Final'],
@@ -73,7 +73,7 @@ const STR = {
     cKick: 'KICK OFF', cGolden: 'GOLDEN GOAL', cSuper: 'SUPER SHOT!', cSteal: 'STEAL!', cHeader: 'HEADER!', cVolley: 'VOLLEY!',
     cSaved: 'SAVED!', cParry: 'PARRY', cPost: 'POST!', cWham: 'WHAM!', cBlock: 'BLOCK', cGoal: 'GOAL!', cScores: n => `${n} SCORES`,
     cOwn: 'OWN GOAL', cNext: 'NEXT GOAL WINS', cFull: 'FULL TIME',
-    cGrab: 'GOTCHA!', cSlap: 'SLAP!', cPunch: 'POW!', cKO: 'K.O.!'
+    cGrab: 'GOTCHA!', cSlap: 'SLAP!', cPunch: 'POW!', cKO: 'K.O.!', cCry: 'WAAH!'
   }
 };
 let LANG = 'vi';
@@ -528,6 +528,7 @@ function spr(L, pose, left) {
   const key = L.id + '|' + pose + (left ? '<' : '>');
   let c = SPR.get(key); if (c) return c;
   if (left) { c = flipped(spr(L, pose, false)); SPR.set(key, c); return c; }
+  const cry = pose.endsWith('C'); if (cry) pose = pose.slice(0, -1);   // 'standC', 'run0C', 'run1C': the same pose, crying
   c = cv(SW, SH); const [g, r] = pen(c), ox = SOX, oy = SOY;
   const BOOT = '#1b1734', HAND = L.gk ? '#f4efe6' : L.skin, HANDD = L.gk ? '#c9c1dc' : L.skinD;
   const leg = (x, y, back) => { r(x, y, 3, 1, back ? L.skinD : L.skin); r(x, y + 1, 3, 3, back ? L.soD : L.so); r(x, y + 4, 4, 2, BOOT); r(x + 3, y + 4, 1, 1, '#4a4380'); };
@@ -557,6 +558,7 @@ function spr(L, pose, left) {
     if (ex === 'joy') { e(7, 6, 1, 1); e(8, 5, 1, 1); e(9, 6, 1, 1); e(11, 6, 1, 1); e(12, 5, 1, 1); e(13, 6, 1, 1); e(9, 8, 3, 2, '#7a2a14'); e(10, 9, 1, 1, '#ff8a9a'); }
     else if (ex === 'dizzy') { e(7, 5, 1, 1); e(9, 5, 1, 1); e(8, 6, 1, 1); e(7, 7, 1, 1); e(9, 7, 1, 1); e(11, 5, 1, 1); e(13, 5, 1, 1); e(12, 6, 1, 1); e(11, 7, 1, 1); e(13, 7, 1, 1); e(9, 9, 1, 1, '#7a2a14'); e(10, 10, 1, 1, '#7a2a14'); e(11, 9, 1, 1, '#7a2a14'); }
     else if (ex === 'sad') { e(7, 7, 2, 1); e(11, 7, 2, 1); e(9, 10, 2, 1, '#7a2a14'); e(13, 8, 1, 2, '#5ae0ff'); }
+    else if (ex === 'cry') { e(7, 6, 2, 1); e(11, 6, 2, 1); e(7, 7, 1, 4, '#5ae0ff'); e(12, 7, 1, 4, '#5ae0ff'); e(9, 8, 3, 3, '#7a2a14'); e(10, 10, 1, 1, '#ff8a9a'); }
     else if (ex === 'ouch') { e(7, 5, 1, 1); e(8, 6, 1, 1); e(7, 7, 1, 1); e(13, 5, 1, 1); e(12, 6, 1, 1); e(13, 7, 1, 1); e(9, 9, 3, 2, '#7a2a14'); e(12, 8, 2, 2, '#ff5a5a'); e(14, 2, 1, 2, '#5ae0ff'); }
     else if (ex === 'grit') { e(7, 5, 2, 3); e(11, 5, 2, 3); e(7, 4, 2, 1); e(12, 4, 2, 1); e(7, 5, 1, 1, '#fff'); e(11, 5, 1, 1, '#fff'); e(9, 9, 3, 1, '#f4efe6'); e(9, 10, 3, 1, '#7a2a14'); }
     else { e(7, 5, 2, 3); e(11, 5, 2, 3); e(7, 5, 1, 1, '#fff'); e(11, 5, 1, 1, '#fff'); e(10, 9, 2, 1, '#7a2a14'); }
@@ -570,7 +572,7 @@ function spr(L, pose, left) {
       else arm(ox - 7, oy - 15, 2, 4, 1, ox - 7, oy - 11);
       leg(ox - 4, oy - 6, 1); leg(ox + 1, oy - 6);
       shorts(ox - 5, oy - 9); torso(ox - 5, oy - 16);
-      head(ox - 7, oy - 28 + hy, pose === 'cheer' ? 'joy' : sad ? 'sad' : null);
+      head(ox - 7, oy - 28 + hy, pose === 'cheer' ? 'joy' : sad ? 'sad' : cry ? 'cry' : null);
       if (pose === 'cheer') arm(ox + 5, oy - 21, 2, 6, 0, ox + 5, oy - 23);
       else if (pose === 'hold') arm(ox + 3, oy - 14, 5, 2, 0, ox + 8, oy - 15);
       else arm(ox + 5, oy - 15, 2, 4, 0, ox + 5, oy - 11);
@@ -580,7 +582,7 @@ function spr(L, pose, left) {
       const b = pose === 'run1' ? -1 : 0;
       if (pose === 'run0') { arm(ox - 8, oy - 15, 3, 2, 1, ox - 10, oy - 15); leg(ox - 6, oy - 7, 1); leg(ox + 3, oy - 6); }
       else { arm(ox - 6, oy - 16, 2, 4, 1, ox - 6, oy - 12); leg(ox - 2, oy - 7, 1); leg(ox, oy - 6); }
-      shorts(ox - 5, oy - 9 + b); torso(ox - 5, oy - 16 + b); head(ox - 7, oy - 28 + b, null);
+      shorts(ox - 5, oy - 9 + b); torso(ox - 5, oy - 16 + b); head(ox - 7, oy - 28 + b, cry ? 'cry' : null);
       if (pose === 'run0') arm(ox + 5, oy - 15, 3, 2, 0, ox + 8, oy - 16);
       else arm(ox + 4, oy - 15 + b, 2, 4, 0, ox + 4, oy - 11 + b);
       break;
@@ -735,6 +737,7 @@ function Sound() {
   api.jump = () => tone(300, .08, 'square', .03, 300);
   api.grab = () => { tone(180, .06, 'triangle', .08, 90); noise(.05, .1, 2000, 600); };
   api.slap = () => { noise(.07, .34, 7000, 1800); tone(1100, .04, 'square', .05, -500); };
+  api.cry = () => { tone(620, .18, 'triangle', .05, -180); tone(560, .22, 'triangle', .05, -200, .2); };
   api.punch = () => { noise(.11, .32, 1400, 90); tone(130, .12, 'sine', .2, -70); };
   api.head = () => { tone(420, .05, 'square', .05, -120); noise(.05, .12, 1800, 500); };
   api.catch = () => { tone(200, .07, 'triangle', .09, 60); noise(.05, .1, 1200, 400); };
@@ -763,11 +766,11 @@ function Sound() {
 
 /* ---------- match state ---------- */
 function mkTeam(side, ci, kit, human, lvl) {
-  return { side, ci, c: TEAMS[ci], kit, dir: side ? -1 : 1, score: 0, meter: 0, human, lvl: human >= 0 ? 1 : lvl, ctrl: null, chaser: null, second: null };
+  return { side, ci, c: TEAMS[ci], kit, dir: side ? -1 : 1, score: 0, meter: 0, human, lvl: human >= 0 ? 1 : lvl, ctrl: null, chaser: null, second: null, rageT: 0 };
 }
 function mkPlayer(T, i) {
   const p = { T, i, name: T.c.squad[i ? i - 1 : 4], role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
-    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0, foe: null, punch: 0, hitT: 0 };
+    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0, foe: null, punch: 0, hitT: 0, slowT: 0, cryT: 0, bully: null };
   p.L = makeLook(T, i);
   return p;
 }
@@ -786,6 +789,7 @@ function placeKickoff(st, kt) {
   st.players.forEach(p => {
     const s = SLOTS[p.i], T = p.T;
     p.x = T.dir > 0 ? s[0] : FW - s[0]; p.y = s[1]; p.z = p.vz = p.vx = p.vy = 0; p.state = 'run'; p.t = 0; p.cool = 0; p.inv = 0; p.mv = 0; p.face = T.dir; p.turnT = 0; p.holdT = 0;
+    p.foe = p.bully = null; p.punch = p.hitT = p.slowT = p.cryT = 0;
     if (p.role === 'f') p.x = T.dir > 0 ? Math.min(p.x, CX - 34) : Math.max(p.x, CX + 34);
   });
   const T = st.teams[kt], taker = st.players.find(p => p.T === T && p.i === 3), mate = st.players.find(p => p.T === T && p.i === 4);
@@ -834,9 +838,9 @@ function poseOf(p, st) {
     case 'grab': return p.punch > 2 ? 'punch' : 'grab';
     case 'grabbed': return 'hurt';
   }
-  return p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : 'stand';
+  return (p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : 'stand') + (p.cryT > 0 ? 'C' : '');
 }
-const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad', 'grab', 'punch', 'hurt'];
+const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad', 'grab', 'punch', 'hurt', 'standC', 'run0C', 'run1C'];
 // build every sprite a match can show up front, so nothing is drawn (and outlined) mid-play
 function warmSprites(st) { for (const p of st.players) for (const pose of POSES) { spr(p.L, pose, false); spr(p.L, pose, true); } }
 // remember where everything was before a simulation step, so frames between steps can blend smoothly
@@ -893,6 +897,14 @@ function render(g, st, S, a) {
     if (p.inv > 0 && (st.frame >> 2) % 2 && p.state === 'run') continue;
     const left = p.face < 0, c = spr(p.L, poseOf(p, st), left);
     g.drawImage(c, left ? x - (SW - SOX - 1) : x - SOX, q(PY(p) - PZ(p)) - SOY);
+    // a crying player sprays tears to both sides
+    if (p.cryT > 0 && p.state === 'run') {
+      const ey = q(PY(p) - PZ(p)) - 22;
+      for (let i = 0; i < 2; i++) {
+        const t = ((st.frame + i * 7) % 14) / 14;
+        for (const s of [-1, 1]) r(q(x + s * (4 + t * 7)), q(ey - 4 * t + 14 * t * t), 2, 2, '#5ae0ff');
+      }
+    }
     if (p.state === 'down') for (let i = 0; i < 3; i++) { const t = st.frame * .12 + i * 2.1; r(q(x + (left ? 12 : -12) + Math.cos(t) * 6), q(PY(p) - 16 + Math.sin(t) * 2), 2, 2, i % 2 ? '#f2d23a' : '#ffffff'); }
   }
   if (!ballDone) drawBall(g, st, cam, q, a);
@@ -929,7 +941,7 @@ function render(g, st, S, a) {
   // the title backdrop is a staged scene, not a real match: no score, clock or meters
   if (st.sub === 'pose') { text(g, 'VS', 128 - textW('VS', 2) / 2, 3, '#f2a516', 2); }
   else {
-  const meter = (T, x) => { r(x, 10, 40, 4, '#241f44'); const full = T.meter >= 100; r(x, 10, Math.round(T.meter * .4), 4, full ? ((st.frame >> 2) % 2 ? '#ffffff' : SUPERS[T.c.sup].col) : '#5a5290'); };
+  const meter = (T, x) => { r(x, 10, 40, 4, '#241f44'); const full = T.meter >= 100; r(x, 10, Math.round(T.meter * .4), 4, full ? ((st.frame >> 2) % 2 ? '#ffffff' : SUPERS[T.c.sup].col) : T.rageT > 0 ? '#ff5a3a' : '#5a5290'); };   // red while the rage boost is on
   meter(A, 31); meter(B, W - 71);
   text(g, String(A.score), 100 - textW(String(A.score), 2), 3, '#f2a516', 2);
   text(g, String(B.score), 156, 3, '#f2a516', 2);
@@ -1383,9 +1395,12 @@ function mount(host, opts) {
   const opp = T => st.teams[1 - T.side];
   const goalX = T => T.dir > 0 ? FX1 : FX0;          // the goal this team attacks
   const ownGoalX = T => T.dir > 0 ? FX0 : FX1;
-  const meterAdd = (T, v) => { T.meter = Math.min(100, T.meter + v); };
+  // a team whose player was just slapped fills its super meter 25% faster for a while
+  const meterAdd = (T, v) => { T.meter = Math.min(100, T.meter + v * (T.rageT > 0 ? 1.25 : 1)); };
+  const RAGE_T = 600, SLAP_SLOW_T = 72, CRY_T = 240;   // frames at 60 per second: 10 s, 1.2 s, 4 s
   function pspd(p) {
     const T = p.T; let s = 1.12 + T.c.spd * .06;
+    if (p.slowT > 0) s *= .75;                       // the slapper is winded after a brawl
     const own = st.ball.owner;
     if (T.human < 0) {
       // CPU opponents keep the original pace
@@ -1450,7 +1465,7 @@ function mount(host, opts) {
     const T = p.T, b = st.ball, hasDir = dx || dy, ax = hasDir ? dx : T.dir, ay = hasDir ? dy : 0, al = Math.hypot(ax, ay) || 1;
     let best = null, bs = -1e9;
     for (const q of st.players) {
-      if (q.T !== T || q === p || q.role === 'gk' || q.state === 'down') continue;
+      if (q.T !== T || q === p || q.role === 'gk' || q.state === 'down' || q.cryT > 0) continue;
       const vx = q.x - p.x, vy = q.y - p.y, d = Math.hypot(vx, vy) || 1, align = (vx * ax + vy * ay) / (d * al);
       let s = align * 2.2 - Math.abs(d - 90) / 90 + Math.min(40, nearestOpp(q)[1]) / 40;
       if (p.role === 'gk') s += (q.x - p.x) * T.dir / 120;
@@ -1520,9 +1535,18 @@ function mount(host, opts) {
     q.foe = null; q.hitT = 0;
     knock(q, d, 46);
     if (had) { b.vx = -d * 1.3; b.vy = (rng() - .5) * .8; b.vz = 1.4; b.last = p; }   // the ball spills back toward the winner
-    Object.assign(p, { state: 'run', foe: null, punch: 0, cool: 0, tackleCd: 70 });
+    Object.assign(p, { state: 'run', foe: null, punch: 0, cool: 0, tackleCd: SLAP_SLOW_T, slowT: SLAP_SLOW_T });
+    q.cryT = CRY_T; q.bully = p;                     // once up, the victim chases the slapper in tears
+    q.T.rageT = RAGE_T;
     meterAdd(p.T, 10); st.shake = 6;
     pop(q.x, q.y - 44, tr('cKO'), '#ff5a3a');
+  }
+  function cryChase(p) {
+    const a = p.bully;
+    if (--p.cryT % 60 === 59) { pop(p.x, p.y - 38, tr('cCry'), '#5ae0ff'); snd.cry(); }
+    if (p.cryT <= 0 || !a) { p.cryT = 0; p.bully = null; return; }
+    const dx = a.x - p.x, dy = a.y - p.y;
+    if (Math.hypot(dx, dy) > 9) go(p, dx, dy, pspd(p), true); else { p.mv = 0; turn(p, sgn(dx), true); }
   }
   function jump(p, dx, dy) {
     if (p.z > 0 || p.state !== 'run') return;
@@ -1633,7 +1657,7 @@ function mount(host, opts) {
     if (T.human < 0) {
       // the CPU chases with the outfielder nearest the ball
       let best = null, bd = 1e9, second = null, sd = 1e9;
-      for (const q of st.players) if (q.T === T && q.role === 'f' && q.state !== 'down') { const d = Math.hypot(q.x - b.x - b.vx * 6, q.y - b.y - b.vy * 6); if (d < bd) { second = best; sd = bd; best = q; bd = d; } else if (d < sd) { second = q; sd = d; } }
+      for (const q of st.players) if (q.T === T && q.role === 'f' && q.state !== 'down' && !q.cryT) { const d = Math.hypot(q.x - b.x - b.vx * 6, q.y - b.y - b.vy * 6); if (d < bd) { second = best; sd = bd; best = q; bd = d; } else if (d < sd) { second = q; sd = d; } }
       if (b.passTo && b.passTo.T === T && !b.owner) best = b.passTo;
       T.chaser = best; T.second = second === best ? null : second; return;
     }
@@ -1642,9 +1666,11 @@ function mount(host, opts) {
     else if (b.passTo && b.passTo.T === T && !b.owner) T.ctrl = b.passTo;
     else if (!cur || !['slide', 'jump', 'kick', 'grab'].includes(cur.state)) {
       let best = null, bd = 1e9;
-      for (const q of st.players) if (q.T === T && q.role === 'f' && q.state !== 'down') { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; best = q; } }
-      const cd = cur && cur.state !== 'down' ? Math.hypot(cur.x - b.x, cur.y - b.y) : 1e9;
-      if (best && (!cur || cur.state === 'down' || bd + 18 < cd)) T.ctrl = best;
+      // a crying player is busy chasing their bully, so control skips them
+      const out = q => q.state === 'down' || q.cryT > 0;
+      for (const q of st.players) if (q.T === T && q.role === 'f' && !out(q)) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; best = q; } }
+      const cd = cur && !out(cur) ? Math.hypot(cur.x - b.x, cur.y - b.y) : 1e9;
+      if (best && (!cur || out(cur) || bd + 18 < cd)) T.ctrl = best;
     }
     T.chaser = T.ctrl;
     let second = null, sd = 1e9;
@@ -1653,7 +1679,7 @@ function mount(host, opts) {
   }
   function stepPlayer(p, live) {
     const T = p.T;
-    if (p.cool > 0) p.cool--; if (p.inv > 0) p.inv--; if (p.tackleCd > 0) p.tackleCd--; if (p.airShot > 0) p.airShot--;
+    if (p.cool > 0) p.cool--; if (p.inv > 0) p.inv--; if (p.tackleCd > 0) p.tackleCd--; if (p.airShot > 0) p.airShot--; if (p.slowT > 0) p.slowT--;
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz; p.vz -= .24;
       if (p.state === 'jump' || p.state === 'dive') { p.x += p.vx; p.y += p.vy; }
@@ -1692,6 +1718,7 @@ function mount(host, opts) {
     if (p.state === 'jump') { const h = T.human >= 0 && p === T.ctrl ? held[T.human] : null; if (h) doHuman(p, h); airTouch(p, h); }
     else if (p.state === 'run' || p.state === 'hold') {
       if (p.role === 'gk') aiKeeper(p);
+      else if (p.cryT > 0 && p.state === 'run') cryChase(p);
       else if (T.human >= 0 && (p === T.ctrl || st.ball.owner === p)) doHuman(p, held[T.human]);
       else aiField(p);
     }
@@ -1781,7 +1808,7 @@ function mount(host, opts) {
     const sp = Math.hypot(b.vx, b.vy), P = st.players, off = Math.floor(rng() * P.length);
     for (let k = 0; k < P.length; k++) {
       const p = P[(k + off) % P.length];
-      if (p.cool > 0 || p.state === 'down' || p.state === 'getup' || p.state === 'slide') continue;
+      if (p.cool > 0 || p.cryT > 0 || p.state === 'down' || p.state === 'getup' || p.state === 'slide') continue;
       if (p.role === 'gk') { if (keeperTry(p, sp)) break; continue; }
       if (p.z > 0) continue;
       if (Math.abs(b.x - p.x) > 7 || Math.abs(b.y - p.y) > 5 || b.z > 10) continue;
@@ -1840,6 +1867,7 @@ function mount(host, opts) {
     if (st.sub === 'ready') { if (--st.subT <= 0) { st.sub = 'live'; snd.whistle(1); } }
     else if (st.sub === 'live') {
       st.clock++;
+      for (const T of st.teams) if (T.rageT > 0) T.rageT--;
       if (!st.golden && st.clock >= 90 * MIN_FR) {
         const [A, B] = st.teams;
         if (A.score === B.score) { st.golden = true; snd.whistle(2); music(162, 1, 'epic'); kickoff(rng() < .5 ? 0 : 1); banner(tr('cGolden'), '#ff6ac8', tr('cNext'), 90); }
