@@ -1356,9 +1356,16 @@ function mount(host, opts) {
   function pspd(p) {
     const T = p.T; let s = 1.12 + T.c.spd * .06;
     const own = st.ball.owner;
-    if (own === p) s *= p.role === 'f' ? 1.04 : .88;            // strikers dribble at full pace
-    else if (own && own.T === T && p.role === 'f') s *= 1.12;   // teammates sprint forward in attack
-    if (T.human < 0) s *= .9 + T.lvl * .05;
+    if (T.human < 0) {
+      // CPU opponents keep the original pace
+      if (own === p) s *= .88;
+      s *= .9 + T.lvl * .05;
+    } else if (p.role === 'f') {
+      // the player's team: quicker overall, and faster still when attacking
+      s *= 1.2;
+      if (own === p) s *= 1.08;                                 // striker dribbles faster
+      else if (own && own.T === T) s *= 1.15;                   // teammates sprint forward in attack
+    } else if (own === p) s *= .88;
     return s;
   }
   // Facing with hysteresis: CPU players must want the new direction for a few
@@ -1521,8 +1528,9 @@ function mount(host, opts) {
       }
     }
     let [hx, hy] = home(p);
-    const attacking = own && own.T === T;
-    if (attacking) {
+    const attacking = own && own.T === T && T.human >= 0;   // only the player's team pushes up
+    if (own && own.T === T && !attacking) { hx = clamp(hx + T.dir * 50, FX0 + 18, FX1 - 18); }   // CPU: original support run
+    else if (attacking) {
       // the whole team pushes up: defenders step past halfway, forwards run ahead of the ball
       const d = T.dir, fwd = p.i >= 3;
       hx += d * (fwd ? 110 : 80);
@@ -1553,7 +1561,7 @@ function mount(host, opts) {
     }
     if (!b.owner && !b.sup && dxg < 54 && Math.abs(b.y - CY) < 38 && Math.hypot(b.vx, b.vy) < 3.2) return go(p, b.x - p.x, b.y - p.y, spd * 1.1);
     const ty = dxg < 320 ? clamp(CY + (b.y - CY) * .6, GY0 + 3, GY1 - 3) : CY;
-    const tx = homeX + d * (clamp((320 - dxg) / 30, 0, 10) + (b.owner && b.owner.T === T && b.owner !== p ? 22 : 0));   // keeper steps up when we attack
+    const tx = homeX + d * (clamp((320 - dxg) / 30, 0, 10) + (T.human >= 0 && b.owner && b.owner.T === T && b.owner !== p ? 22 : 0));   // keeper steps up when we attack
     if (Math.hypot(tx - p.x, ty - p.y) > 2) go(p, tx - p.x, ty - p.y, spd); else p.mv = 0;
     p.face = d;
   }
