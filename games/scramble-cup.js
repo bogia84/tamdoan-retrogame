@@ -43,7 +43,8 @@ const STR = {
     cKick: 'GIAO BÓNG', cGolden: 'BÀN THẮNG VÀNG', cSuper: 'SIÊU CÚ SÚT!', cSteal: 'CƯỚP!', cHeader: 'ĐÁNH ĐẦU!', cVolley: 'VÔ LÊ!',
     cSaved: 'CỨU THUA!', cParry: 'ĐẤM BÓNG', cPost: 'CỘT DỌC!', cWham: 'BỤP!', cBlock: 'CHẶN', cGoal: 'VÀO!', cScores: n => `${n} GHI BÀN`,
     cOwn: 'PHẢN LƯỚI', cNext: 'AI GHI BÀN SẼ THẮNG', cFull: 'HẾT GIỜ',
-    cGrab: 'TÚM!', cSlap: 'BẠT TAI!', cPunch: 'BỐP!', cKO: 'HẠ GỤC!', cCry: 'HU HU!'
+    cGrab: 'TÚM!', cSlap: 'BẠT TAI!', cPunch: 'BỐP!', cKO: 'HẠ GỤC!', cCry: 'HU HU!',
+    cMob: 'HỘI ĐỒNG!', cMobSub: 'TÁT QUÁ 3 LẦN', cZombie: 'XÁC SỐNG!'
   },
   en: {
     rounds: ['Quarter-final', 'Semi-final', 'Final'],
@@ -73,7 +74,8 @@ const STR = {
     cKick: 'KICK OFF', cGolden: 'GOLDEN GOAL', cSuper: 'SUPER SHOT!', cSteal: 'STEAL!', cHeader: 'HEADER!', cVolley: 'VOLLEY!',
     cSaved: 'SAVED!', cParry: 'PARRY', cPost: 'POST!', cWham: 'WHAM!', cBlock: 'BLOCK', cGoal: 'GOAL!', cScores: n => `${n} SCORES`,
     cOwn: 'OWN GOAL', cNext: 'NEXT GOAL WINS', cFull: 'FULL TIME',
-    cGrab: 'GOTCHA!', cSlap: 'SLAP!', cPunch: 'POW!', cKO: 'K.O.!', cCry: 'WAAH!'
+    cGrab: 'GOTCHA!', cSlap: 'SLAP!', cPunch: 'POW!', cKO: 'K.O.!', cCry: 'WAAH!',
+    cMob: 'BEATDOWN!', cMobSub: 'SLAPPED ONE TOO MANY', cZombie: 'ZOMBIE!'
   }
 };
 let LANG = 'vi';
@@ -529,6 +531,7 @@ function spr(L, pose, left) {
   let c = SPR.get(key); if (c) return c;
   if (left) { c = flipped(spr(L, pose, false)); SPR.set(key, c); return c; }
   const cry = pose.endsWith('C'); if (cry) pose = pose.slice(0, -1);   // 'standC', 'run0C', 'run1C': the same pose, crying
+  if (pose.startsWith('zomb')) L = Object.assign({}, L, { skin: '#9ccf8a', skinD: '#6f9e62' });   // zombies go green
   c = cv(SW, SH); const [g, r] = pen(c), ox = SOX, oy = SOY;
   const BOOT = '#1b1734', HAND = L.gk ? '#f4efe6' : L.skin, HANDD = L.gk ? '#c9c1dc' : L.skinD;
   const leg = (x, y, back) => { r(x, y, 3, 1, back ? L.skinD : L.skin); r(x, y + 1, 3, 3, back ? L.soD : L.so); r(x, y + 4, 4, 2, BOOT); r(x + 3, y + 4, 1, 1, '#4a4380'); };
@@ -613,6 +616,15 @@ function spr(L, pose, left) {
       shorts(ox - 5, oy - 9); torso(ox - 5 + lean, oy - 16); head(ox - 7 + lean, oy - 28, 'grit');
       arm(ox + 4, oy - 13, 6, 2, 0, ox + 10, oy - 14);
       if (pu) { r(ox + 2, oy - 19, 8, 2, L.sd); r(ox + 10, oy - 20, 3, 3, HAND); }
+      break;
+    }
+    case 'zomb0': case 'zomb1': {
+      // stiff shuffle with both arms stretched out in front
+      const b = pose === 'zomb1' ? -1 : 0;
+      arm(ox + 2, oy - 17 + b, 9, 2, 1, ox + 11, oy - 18 + b);
+      if (b) { leg(ox - 3, oy - 6, 1); leg(ox + 1, oy - 7); } else { leg(ox - 5, oy - 7, 1); leg(ox + 2, oy - 6); }
+      shorts(ox - 5, oy - 9); torso(ox - 5, oy - 16 + b); head(ox - 6, oy - 27 + b, 'dizzy');
+      arm(ox + 3, oy - 14 + b, 9, 2, 0, ox + 12, oy - 15 + b);
       break;
     }
     case 'hurt': {
@@ -737,6 +749,8 @@ function Sound() {
   api.jump = () => tone(300, .08, 'square', .03, 300);
   api.grab = () => { tone(180, .06, 'triangle', .08, 90); noise(.05, .1, 2000, 600); };
   api.slap = () => { noise(.07, .34, 7000, 1800); tone(1100, .04, 'square', .05, -500); };
+  api.mob = () => { noise(1.2, .14, 2200, 400); seq([110, 0, 110, 0, 147, 0, 110, 165], .09, 'square', .06); };
+  api.groan = () => tone(150, .5, 'sawtooth', .04, -60);
   api.cry = () => { tone(620, .18, 'triangle', .05, -180); tone(560, .22, 'triangle', .05, -200, .2); };
   api.punch = () => { noise(.11, .32, 1400, 90); tone(130, .12, 'sine', .2, -70); };
   api.head = () => { tone(420, .05, 'square', .05, -120); noise(.05, .12, 1800, 500); };
@@ -770,14 +784,14 @@ function mkTeam(side, ci, kit, human, lvl) {
 }
 function mkPlayer(T, i) {
   const p = { T, i, name: T.c.squad[i ? i - 1 : 4], role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
-    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0, foe: null, punch: 0, hitT: 0, slowT: 0, cryT: 0, bully: null };
+    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0, foe: null, punch: 0, hitT: 0, slowT: 0, cryT: 0, bully: null, slaps: 0, zombieT: 0, beatK: false, ma: 0 };
   p.L = makeLook(T, i);
   return p;
 }
 function newMatch(a, b, humans, lvl) {
   const ta = TEAMS[a], tb = TEAMS[b];
   let kb = tb.kit; if (colDist(ta.kit.s, kb.s) < 130) kb = tb.away;
-  const st = { frame: 0, camX: CX - W / 2, cam: CX - W / 2, clock: 0, sub: 'ready', subT: 60, golden: false, fx: [], trail: [], pops: [], banner: null, shake: 0, scorer: null, cutin: null, slow: 0 };
+  const st = { frame: 0, camX: CX - W / 2, cam: CX - W / 2, clock: 0, sub: 'ready', subT: 60, golden: false, fx: [], trail: [], pops: [], banner: null, shake: 0, scorer: null, cutin: null, slow: 0, mob: null };
   st.teams = [mkTeam(0, a, ta.kit, humans[0], lvl), mkTeam(1, b, kb, humans[1], lvl)];
   st.players = [];
   st.teams.forEach(T => { for (let i = 0; i < 5; i++) st.players.push(mkPlayer(T, i)); });
@@ -836,11 +850,13 @@ function poseOf(p, st) {
     case 'cheer': return 'cheer';
     case 'sad': return 'sad';
     case 'grab': return p.punch > 2 ? 'punch' : 'grab';
-    case 'grabbed': return 'hurt';
+    case 'grabbed': case 'mobbed': return 'hurt';
+    case 'mob': return p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : p.punch > 2 ? (p.beatK ? 'kick' : 'punch') : 'grab';
   }
+  if (p.zombieT > 0 && p.state === 'run') return Math.floor(p.walk / 10) % 2 ? 'zomb1' : 'zomb0';
   return (p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : 'stand') + (p.cryT > 0 ? 'C' : '');
 }
-const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad', 'grab', 'punch', 'hurt', 'standC', 'run0C', 'run1C'];
+const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad', 'grab', 'punch', 'hurt', 'standC', 'run0C', 'run1C', 'zomb0', 'zomb1'];
 // build every sprite a match can show up front, so nothing is drawn (and outlined) mid-play
 function warmSprites(st) { for (const p of st.players) for (const pose of POSES) { spr(p.L, pose, false); spr(p.L, pose, true); } }
 // remember where everything was before a simulation step, so frames between steps can blend smoothly
@@ -892,7 +908,8 @@ function render(g, st, S, a) {
   for (const p of list) {
     if (!ballDone && ballY < p.y) { drawBall(g, st, cam, q, a); ballDone = true; }
     // a player being slapped recoils away from the hit
-    const x = q(PX(p) - cam) + (p.state === 'grabbed' && p.hitT > 0 ? -p.face * (p.hitT > 3 ? 2 : 1) : 0);
+    const x = q(PX(p) - cam) + ((p.state === 'grabbed' || p.state === 'mobbed') && p.hitT > 0 ? -p.face * (p.hitT > 3 ? 2 : 1) : 0)
+      + (p.zombieT > 0 && p.state === 'run' ? Math.round(Math.sin(st.frame * .12) * 1.5) : 0);   // zombies sway as they shuffle
     if (x < -30 || x > W + 30) continue;
     if (p.inv > 0 && (st.frame >> 2) % 2 && p.state === 'run') continue;
     const left = p.face < 0, c = spr(p.L, poseOf(p, st), left);
@@ -1398,9 +1415,11 @@ function mount(host, opts) {
   // a team whose player was just slapped fills its super meter 25% faster for a while
   const meterAdd = (T, v) => { T.meter = Math.min(100, T.meter + v * (T.rageT > 0 ? 1.25 : 1)); };
   const RAGE_T = 600, SLAP_SLOW_T = 72, CRY_T = 240;   // frames at 60 per second: 10 s, 1.2 s, 4 s
+  const MOB_AT = 3, MOB_T = 190, ZOMBIE_T = 300;       // brawls before the beatdown; beatdown ~3 s; zombie 5 s
   function pspd(p) {
     const T = p.T; let s = 1.12 + T.c.spd * .06;
     if (p.slowT > 0) s *= .75;                       // the slapper is winded after a brawl
+    if (p.zombieT > 0) s *= .5;                      // beaten up by the whole team: shuffling like a zombie
     const own = st.ball.owner;
     if (T.human < 0) {
       // CPU opponents keep the original pace
@@ -1513,7 +1532,7 @@ function mount(host, opts) {
   const BRAWL_T = 56;
   function grabTarget(p) {
     const q = st.ball.owner;
-    if (!q || q.T === p.T || q.role !== 'f' || q.state !== 'run' || q.z > 0 || q.inv > 0 || p.tackleCd > 0) return null;
+    if (!q || q.T === p.T || q.role !== 'f' || q.state !== 'run' || q.z > 0 || q.inv > 0 || p.tackleCd > 0 || p.zombieT > 0) return null;
     return Math.abs(q.x - p.x) < 15 && Math.abs(q.y - p.y) < 8 ? q : null;
   }
   function startBrawl(p, q) {
@@ -1540,6 +1559,46 @@ function mount(host, opts) {
     q.T.rageT = RAGE_T;
     meterAdd(p.T, 10); st.shake = 6;
     pop(q.x, q.y - 44, tr('cKO'), '#ff5a3a');
+    if (++p.slaps >= MOB_AT) { p.slaps = 0; startMob(p); }
+  }
+  // three brawls is too many: the whole other team gangs up on the slapper
+  function startMob(tg) {
+    // keepers stay home (they're clamped to their box), every outfielder still standing piles in
+    const crew = st.players.filter(q => q.T !== tg.T && q.role === 'f' && !['down', 'getup'].includes(q.state));
+    if (!crew.length) return;
+    crew.forEach((q, k) => Object.assign(q, { state: 'mob', ma: (k / crew.length) * Math.PI * 2 + rng() * .5, punch: 0, z: 0, vz: 0, mv: 0, cryT: 0, foe: null }));
+    Object.assign(tg, { state: 'mobbed', mv: 0, hitT: 0, foe: null, z: 0, vz: 0 });
+    st.mob = { p: tg, t: 0 };
+    banner(tr('cMob'), '#ff5a3a', tr('cMobSub'), 100, true); snd.mob(); musicHold(3.4);
+  }
+  // runs instead of the normal match step while the beatdown plays: everyone else waits, the clock stops
+  function stepMob() {
+    const m = st.mob, tg = m.p; m.t++;
+    if (tg.hitT > 0) tg.hitT--;
+    if (m.t % 18 === 0) tg.face = -tg.face;          // spun around by the blows
+    for (const q of st.players) {
+      if (q.state !== 'mob') continue;
+      if (q.punch > 0) q.punch--;
+      const tx = clamp(tg.x + Math.cos(q.ma) * 15, FX0 + 4, FX1 - 4), ty = clamp(tg.y + Math.sin(q.ma) * 7, FY0 + 3, FY1);
+      const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
+      if (d > 2) { go(q, dx, dy, Math.min(d, 2.6), true); continue; }
+      q.mv = 0; q.face = sgn(tg.x - q.x) || q.face;
+      if (m.t < MOB_T - 12 && (m.t + q.i * 5) % 15 === 0) {
+        q.beatK = rng() < .5; q.punch = 6; tg.hitT = 5; st.shake = Math.max(st.shake, 2);
+        spark(tg.x + (rng() - .5) * 10, tg.y, 8 + rng() * 16); dust(tg.x + (rng() - .5) * 16, tg.y + (rng() - .5) * 4);
+        if (rng() < .5) pop(tg.x + (rng() - .5) * 20, tg.y - 34 - rng() * 10, tr(q.beatK ? 'cWham' : 'cPunch'), q.beatK ? '#ff8a3a' : '#f2d23a');
+        if (q.beatK) snd.punch(); else snd.slap();
+      }
+    }
+    // the camera drifts over to the fight
+    st.camX += (clamp(tg.x - W / 2, 0, FW - W) - st.camX) * .1; st.cam = st.camX;
+    if (m.t >= MOB_T) {
+      st.mob = null;
+      for (const q of st.players) if (q.state === 'mob') Object.assign(q, { state: 'run', mv: 0, punch: 0 });
+      tg.state = 'run'; knock(tg, rng() < .5 ? -1 : 1, 50);
+      tg.zombieT = ZOMBIE_T; tg.slowT = 0; tg.cryT = 0;
+      st.shake = 8; pop(tg.x, tg.y - 44, tr('cZombie'), '#9ccf8a'); snd.groan();
+    }
   }
   function cryChase(p) {
     const a = p.bully;
@@ -1680,6 +1739,7 @@ function mount(host, opts) {
   function stepPlayer(p, live) {
     const T = p.T;
     if (p.cool > 0) p.cool--; if (p.inv > 0) p.inv--; if (p.tackleCd > 0) p.tackleCd--; if (p.airShot > 0) p.airShot--; if (p.slowT > 0) p.slowT--;
+    if (p.zombieT > 0 && p.state !== 'down' && p.state !== 'getup' && --p.zombieT % 90 === 45) snd.groan();
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz; p.vz -= .24;
       if (p.state === 'jump' || p.state === 'dive') { p.x += p.vx; p.y += p.vy; }
@@ -1861,6 +1921,7 @@ function mount(host, opts) {
       held.forEach(h => { h.pass = h.shoot = h.jump = 0; });   // presses during the freeze don't carry over
       return;
     }
+    if (st.mob) { stepFx(); stepMob(); held.forEach(h => { h.pass = h.shoot = h.jump = 0; }); return; }
     if (st.slow > 0) st.slow--;
     stepFx();
     const live = st.sub === 'live';
