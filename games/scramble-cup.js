@@ -459,7 +459,7 @@ function mkTeam(side, ci, kit, human, lvl) {
 }
 function mkPlayer(T, i) {
   const p = { T, i, name: T.c.squad[i ? i - 1 : 4], role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
-    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0 };
+    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0 };
   p.L = makeLook(T, i);
   return p;
 }
@@ -477,7 +477,7 @@ function newMatch(a, b, humans, lvl) {
 function placeKickoff(st, kt) {
   st.players.forEach(p => {
     const s = SLOTS[p.i], T = p.T;
-    p.x = T.dir > 0 ? s[0] : FW - s[0]; p.y = s[1]; p.z = p.vz = p.vx = p.vy = 0; p.state = 'run'; p.t = 0; p.cool = 0; p.inv = 0; p.mv = 0; p.face = T.dir; p.holdT = 0;
+    p.x = T.dir > 0 ? s[0] : FW - s[0]; p.y = s[1]; p.z = p.vz = p.vx = p.vy = 0; p.state = 'run'; p.t = 0; p.cool = 0; p.inv = 0; p.mv = 0; p.face = T.dir; p.turnT = 0; p.holdT = 0;
     if (p.role === 'f') p.x = T.dir > 0 ? Math.min(p.x, CX - 34) : Math.max(p.x, CX + 34);
   });
   const T = st.teams[kt], taker = st.players.find(p => p.T === T && p.i === 3), mate = st.players.find(p => p.T === T && p.i === 4);
@@ -1071,11 +1071,18 @@ function mount(host, opts) {
     if (T.human < 0) s *= .9 + T.lvl * .05;
     return s;
   }
-  function go(p, dx, dy, spd) {
+  // Facing with hysteresis: CPU players must want the new direction for a few
+  // frames in a row before flipping, so tiny back-and-forth steps (hovering
+  // around the ball, separation nudges) don't make them twitch left/right.
+  function turn(p, dir, now) {
+    if (!dir || dir === p.face) { p.turnT = 0; return; }
+    if (now || ++p.turnT >= 8) { p.face = dir; p.turnT = 0; }
+  }
+  function go(p, dx, dy, spd, now) {
     const m = Math.hypot(dx, dy);
     if (m < .01) { p.mv = 0; return; }
     p.x += dx / m * spd; p.y += dy / m * spd; p.mv = 1; p.walk++;
-    if (Math.abs(dx / m) > .25) p.face = sgn(dx);
+    if (Math.abs(dx / m) > .25) turn(p, sgn(dx), now);
   }
   function release(p) { const b = st.ball; if (b.owner === p) { b.owner = null; b.x = p.x + p.face * 5; b.y = p.y + 1; } b.last = p; b.wasPass = false; b.passTo = null; b.sup = null; }
   function nearestOpp(p) {
@@ -1177,7 +1184,7 @@ function mount(host, opts) {
       else if (!b.owner && Math.abs(b.x - p.x) < 13 && Math.abs(b.y - p.y) < 8 && b.z < 14) shoot(p, dy, p.T.meter >= 100);
     } else if (h.pass) { if (own) pass(p, dx, dy); else if (p.tackleCd <= 0) { slide(p, dx, dy); return; } }
     else if (h.jump) { jump(p, dx, dy); return; }
-    if (p.state === 'run') go(p, dx, dy, pspd(p));
+    if (p.state === 'run') go(p, dx, dy, pspd(p), true);
   }
   function home(p) {
     const T = p.T, b = st.ball, s = SLOTS[p.i];
@@ -1220,7 +1227,7 @@ function mount(host, opts) {
     else if (p === T.second && own) { const gx = ownGoalX(T); hx = b.x + (gx - b.x) * .28; hy = b.y + (CY - b.y) * .3; }
     const dx = hx - p.x, dy = hy - p.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) go(p, dx, dy, sp * .85);
-    else { p.mv = 0; p.face = sgn(b.x - p.x) || p.face; }
+    else { p.mv = 0; const bx = b.x - p.x; if (Math.abs(bx) > 6) turn(p, sgn(bx)); }
   }
   function aiKeeper(p) {
     const T = p.T, d = T.dir, b = st.ball, gl = ownGoalX(T), homeX = gl + d * 9, h = T.human >= 0 ? held[T.human] : null;
