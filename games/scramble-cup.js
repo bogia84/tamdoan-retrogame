@@ -20,7 +20,7 @@ const STR = {
     pitch: 'Sân Scramble Cup', kickoffH: 'Giao bóng', superH: 'Siêu cú sút', cupsH: 'Cúp đã giành',
     pause: 'Dừng', soundOn: 'Âm: bật', soundOff: 'Âm: tắt', musicOn: 'Nhạc: bật', musicOff: 'Nhạc: tắt',
     move: 'Di chuyển', passA: 'Chuyền hoặc xoạc', shootA: 'Sút', jumpA: 'Nhảy', pass: 'CHUYỀN', shoot: 'SÚT', jump: 'NHẢY',
-    keys: `<kbd>WASD</kbd> di chuyển · <kbd>J</kbd> chuyền hoặc xoạc bóng · <kbd>K</kbd> sút · <kbd>L</kbd>/<kbd>Space</kbd> nhảy<br>
+    keys: `<kbd>WASD</kbd> di chuyển · <kbd>J</kbd> chuyền hoặc xoạc bóng · <kbd>K</kbd> sút (sát người giữ bóng: túm áo và tát!) · <kbd>L</kbd>/<kbd>Space</kbd> nhảy<br>
     Người chơi 2: <kbd>Mũi tên</kbd> · <kbd>.</kbd> chuyền/xoạc · <kbd>/</kbd> sút · <kbd>Shift</kbd> nhảy<br>Khi thanh siêu nhấp nháy, cú sút tiếp theo là siêu cú sút · <kbd>P</kbd> tạm dừng · <kbd>M</kbd> bật/tắt nhạc`,
     blurb: 'Chọn một đội VCS, rồi xô đẩy, xoạc bóng và tung siêu cú sút để giành cúp. Không trọng tài, không phạm lỗi.',
     friendlyB: '1P Giao hữu', cupB: '1P Tranh cúp', versusB: '2P Đối đầu',
@@ -42,7 +42,8 @@ const STR = {
     // drawn on the pitch with the pixel font (accents are drawn too)
     cKick: 'GIAO BÓNG', cGolden: 'BÀN THẮNG VÀNG', cSuper: 'SIÊU CÚ SÚT!', cSteal: 'CƯỚP!', cHeader: 'ĐÁNH ĐẦU!', cVolley: 'VÔ LÊ!',
     cSaved: 'CỨU THUA!', cParry: 'ĐẤM BÓNG', cPost: 'CỘT DỌC!', cWham: 'BỤP!', cBlock: 'CHẶN', cGoal: 'VÀO!', cScores: n => `${n} GHI BÀN`,
-    cOwn: 'PHẢN LƯỚI', cNext: 'AI GHI BÀN SẼ THẮNG', cFull: 'HẾT GIỜ'
+    cOwn: 'PHẢN LƯỚI', cNext: 'AI GHI BÀN SẼ THẮNG', cFull: 'HẾT GIỜ',
+    cGrab: 'TÚM!', cSlap: 'BẠT TAI!', cPunch: 'BỐP!', cKO: 'HẠ GỤC!'
   },
   en: {
     rounds: ['Quarter-final', 'Semi-final', 'Final'],
@@ -50,7 +51,7 @@ const STR = {
     pitch: 'Scramble Cup pitch', kickoffH: 'Kick off', superH: 'Super shot', cupsH: 'Cups won',
     pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off', musicOn: 'Music on', musicOff: 'Music off',
     move: 'Move', passA: 'Pass or tackle', shootA: 'Shoot', jumpA: 'Jump', pass: 'PASS', shoot: 'SHOOT', jump: 'JUMP',
-    keys: `<kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
+    keys: `<kbd>WASD</kbd> move · <kbd>J</kbd> pass or slide tackle · <kbd>K</kbd> shoot (next to a ball carrier: grab and slap!) · <kbd>L</kbd>/<kbd>Space</kbd> jump<br>
     Player two: <kbd>Arrows</kbd> · <kbd>.</kbd> pass/tackle · <kbd>/</kbd> shoot · <kbd>Shift</kbd> jump<br>When the super bar flashes, your next shot is a super shot · <kbd>P</kbd> pause · <kbd>M</kbd> music on/off`,
     blurb: 'Pick a VCS team, then shove, slide and super-shoot your way to the trophy. No referee, no fouls.',
     friendlyB: '1P Friendly', cupB: '1P Cup run', versusB: '2P Versus',
@@ -71,7 +72,8 @@ const STR = {
     golden: 'Golden goal', clockOf: m => `${m}' of 90`, ready: s => `${s} ready!`,
     cKick: 'KICK OFF', cGolden: 'GOLDEN GOAL', cSuper: 'SUPER SHOT!', cSteal: 'STEAL!', cHeader: 'HEADER!', cVolley: 'VOLLEY!',
     cSaved: 'SAVED!', cParry: 'PARRY', cPost: 'POST!', cWham: 'WHAM!', cBlock: 'BLOCK', cGoal: 'GOAL!', cScores: n => `${n} SCORES`,
-    cOwn: 'OWN GOAL', cNext: 'NEXT GOAL WINS', cFull: 'FULL TIME'
+    cOwn: 'OWN GOAL', cNext: 'NEXT GOAL WINS', cFull: 'FULL TIME',
+    cGrab: 'GOTCHA!', cSlap: 'SLAP!', cPunch: 'POW!', cKO: 'K.O.!'
   }
 };
 let LANG = 'vi';
@@ -555,6 +557,7 @@ function spr(L, pose, left) {
     if (ex === 'joy') { e(7, 6, 1, 1); e(8, 5, 1, 1); e(9, 6, 1, 1); e(11, 6, 1, 1); e(12, 5, 1, 1); e(13, 6, 1, 1); e(9, 8, 3, 2, '#7a2a14'); e(10, 9, 1, 1, '#ff8a9a'); }
     else if (ex === 'dizzy') { e(7, 5, 1, 1); e(9, 5, 1, 1); e(8, 6, 1, 1); e(7, 7, 1, 1); e(9, 7, 1, 1); e(11, 5, 1, 1); e(13, 5, 1, 1); e(12, 6, 1, 1); e(11, 7, 1, 1); e(13, 7, 1, 1); e(9, 9, 1, 1, '#7a2a14'); e(10, 10, 1, 1, '#7a2a14'); e(11, 9, 1, 1, '#7a2a14'); }
     else if (ex === 'sad') { e(7, 7, 2, 1); e(11, 7, 2, 1); e(9, 10, 2, 1, '#7a2a14'); e(13, 8, 1, 2, '#5ae0ff'); }
+    else if (ex === 'ouch') { e(7, 5, 1, 1); e(8, 6, 1, 1); e(7, 7, 1, 1); e(13, 5, 1, 1); e(12, 6, 1, 1); e(13, 7, 1, 1); e(9, 9, 3, 2, '#7a2a14'); e(12, 8, 2, 2, '#ff5a5a'); e(14, 2, 1, 2, '#5ae0ff'); }
     else if (ex === 'grit') { e(7, 5, 2, 3); e(11, 5, 2, 3); e(7, 4, 2, 1); e(12, 4, 2, 1); e(7, 5, 1, 1, '#fff'); e(11, 5, 1, 1, '#fff'); e(9, 9, 3, 1, '#f4efe6'); e(9, 10, 3, 1, '#7a2a14'); }
     else { e(7, 5, 2, 3); e(11, 5, 2, 3); e(7, 5, 1, 1, '#fff'); e(11, 5, 1, 1, '#fff'); e(10, 9, 2, 1, '#7a2a14'); }
     if (ex !== 'dizzy') { e(6, 9, 2, 1, '#ff8a9a'); e(13, 9, 1, 1, '#ff8a9a'); }
@@ -598,6 +601,24 @@ function spr(L, pose, left) {
       r(ox + 2, oy - 8, 5, 4, L.sh); r(ox + 7, oy - 6, 1, 3, L.skin); r(ox + 8, oy - 6, 5, 3, L.so); r(ox + 13, oy - 7, 3, 4, BOOT);
       head(ox - 17, oy - 19, 'grit');
       arm(ox - 2, oy - 7, 3, 2, 0, ox - 4, oy - 6);
+      break;
+    }
+    case 'grab': case 'punch': {
+      // one hand grips the opponent's shirt; the other is cocked back, or swung into their face
+      const pu = pose === 'punch', lean = pu ? 1 : 0;
+      if (!pu) arm(ox - 9, oy - 20, 3, 2, 1, ox - 11, oy - 22);
+      leg(ox - 6, oy - 6, 1); leg(ox + 2, oy - 6);
+      shorts(ox - 5, oy - 9); torso(ox - 5 + lean, oy - 16); head(ox - 7 + lean, oy - 28, 'grit');
+      arm(ox + 4, oy - 13, 6, 2, 0, ox + 10, oy - 14);
+      if (pu) { r(ox + 2, oy - 19, 8, 2, L.sd); r(ox + 10, oy - 20, 3, 3, HAND); }
+      break;
+    }
+    case 'hurt': {
+      // leaning back with arms flailing, taking a hit to the face
+      arm(ox - 9, oy - 21, 2, 5, 1, ox - 10, oy - 23);
+      leg(ox - 5, oy - 6, 1); leg(ox + 2, oy - 6);
+      shorts(ox - 5, oy - 9); torso(ox - 6, oy - 16); head(ox - 9, oy - 27, 'ouch');
+      arm(ox + 3, oy - 14, 4, 2, 0, ox + 7, oy - 13);
       break;
     }
     case 'down': {
@@ -712,6 +733,9 @@ function Sound() {
   api.slide = () => noise(.18, .12, 900, 300);
   api.tackle = () => { noise(.16, .28, 900, 80); tone(95, .12, 'sine', .14, -40); };
   api.jump = () => tone(300, .08, 'square', .03, 300);
+  api.grab = () => { tone(180, .06, 'triangle', .08, 90); noise(.05, .1, 2000, 600); };
+  api.slap = () => { noise(.07, .34, 7000, 1800); tone(1100, .04, 'square', .05, -500); };
+  api.punch = () => { noise(.11, .32, 1400, 90); tone(130, .12, 'sine', .2, -70); };
   api.head = () => { tone(420, .05, 'square', .05, -120); noise(.05, .12, 1800, 500); };
   api.catch = () => { tone(200, .07, 'triangle', .09, 60); noise(.05, .1, 1200, 400); };
   api.cutin = () => { noise(.35, .2, 7000, 600); tone(70, .7, 'sine', .18, -25); seq([196, 0, 392, 0, 523, 659, 784], .055, 'square', .05); };
@@ -743,7 +767,7 @@ function mkTeam(side, ci, kit, human, lvl) {
 }
 function mkPlayer(T, i) {
   const p = { T, i, name: T.c.squad[i ? i - 1 : 4], role: i ? 'f' : 'gk', x: 0, y: CY, z: 0, vx: 0, vy: 0, vz: 0, face: T.dir, state: 'run', t: 0, cool: 0, inv: 0, mv: 0, walk: 0,
-    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0 };
+    tackleCd: 0, holdT: 0, aimY: 0, airShot: 0, turnT: 0, foe: null, punch: 0, hitT: 0 };
   p.L = makeLook(T, i);
   return p;
 }
@@ -807,10 +831,12 @@ function poseOf(p, st) {
     case 'hold': return 'hold';
     case 'cheer': return 'cheer';
     case 'sad': return 'sad';
+    case 'grab': return p.punch > 2 ? 'punch' : 'grab';
+    case 'grabbed': return 'hurt';
   }
   return p.mv ? (Math.floor(p.walk / 6) % 2 ? 'run1' : 'run0') : 'stand';
 }
-const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad'];
+const POSES = ['stand', 'run0', 'run1', 'down', 'slide', 'kick', 'jump', 'dive', 'hold', 'cheer', 'sad', 'grab', 'punch', 'hurt'];
 // build every sprite a match can show up front, so nothing is drawn (and outlined) mid-play
 function warmSprites(st) { for (const p of st.players) for (const pose of POSES) { spr(p.L, pose, false); spr(p.L, pose, true); } }
 // remember where everything was before a simulation step, so frames between steps can blend smoothly
@@ -861,7 +887,8 @@ function render(g, st, S, a) {
   const ballY = b.owner && b.owner.state === 'hold' ? b.owner.y + .5 : b.y;
   for (const p of list) {
     if (!ballDone && ballY < p.y) { drawBall(g, st, cam, q, a); ballDone = true; }
-    const x = q(PX(p) - cam);
+    // a player being slapped recoils away from the hit
+    const x = q(PX(p) - cam) + (p.state === 'grabbed' && p.hitT > 0 ? -p.face * (p.hitT > 3 ? 2 : 1) : 0);
     if (x < -30 || x > W + 30) continue;
     if (p.inv > 0 && (st.frame >> 2) % 2 && p.state === 'run') continue;
     const left = p.face < 0, c = spr(p.L, poseOf(p, st), left);
@@ -1463,6 +1490,36 @@ function mount(host, opts) {
     }
     if (!b.owner && !b.sup && Math.abs(b.x - fx) < 8 && Math.abs(b.y - p.y) < 6 && b.z < 8) { b.vx = p.vx * 1.1 + p.face * .5; b.vy = p.vy * 1.1; b.vz = 1; b.last = p; b.passTo = null; }
   }
+  // the brawl: grab the ball carrier by the shirt, slap/punch them a few times, then knock them down
+  const BRAWL_T = 56;
+  function grabTarget(p) {
+    const q = st.ball.owner;
+    if (!q || q.T === p.T || q.role !== 'f' || q.state !== 'run' || q.z > 0 || q.inv > 0 || p.tackleCd > 0) return null;
+    return Math.abs(q.x - p.x) < 15 && Math.abs(q.y - p.y) < 8 ? q : null;
+  }
+  function startBrawl(p, q) {
+    const d = sgn(q.x - p.x) || p.face;
+    Object.assign(p, { state: 'grab', foe: q, t: 0, punch: 0, mv: 0, face: d, turnT: 0 });
+    Object.assign(q, { state: 'grabbed', foe: p, t: 0, hitT: 0, mv: 0, face: -d, turnT: 0 });
+    p.x = q.x - d * 12; p.y = q.y;
+    snd.grab(); pop(q.x, q.y - 34, tr('cGrab'), '#ff6ac8');
+  }
+  function brawlHit(p, q) {
+    const slap = rng() < .5, d = p.face;
+    p.punch = 6; q.hitT = 6; st.shake = Math.max(st.shake, 3);
+    spark(q.x - d * 2, q.y, 20);
+    pop(q.x, q.y - 36, tr(slap ? 'cSlap' : 'cPunch'), slap ? '#ff8a9a' : '#f2d23a');
+    if (slap) snd.slap(); else snd.punch();
+  }
+  function brawlEnd(p, q) {
+    const b = st.ball, d = p.face, had = b.owner === q;
+    q.foe = null; q.hitT = 0;
+    knock(q, d, 46);
+    if (had) { b.vx = -d * 1.3; b.vy = (rng() - .5) * .8; b.vz = 1.4; b.last = p; }   // the ball spills back toward the winner
+    Object.assign(p, { state: 'run', foe: null, punch: 0, cool: 0, tackleCd: 70 });
+    meterAdd(p.T, 10); st.shake = 6;
+    pop(q.x, q.y - 44, tr('cKO'), '#ff5a3a');
+  }
   function jump(p, dx, dy) {
     if (p.z > 0 || p.state !== 'run') return;
     const b = st.ball;
@@ -1485,8 +1542,10 @@ function mount(host, opts) {
     if (p.state === 'jump') { if (h.shoot) p.airShot = 14; return; }
     if (p.state !== 'run') return;
     if (h.shoot) {
+      let q;
       if (own) shoot(p, dy, p.T.meter >= 100);
       else if (!b.owner && Math.abs(b.x - p.x) < 13 && Math.abs(b.y - p.y) < 8 && b.z < 14) shoot(p, dy, p.T.meter >= 100);
+      else if ((q = grabTarget(p))) { startBrawl(p, q); return; }
     } else if (h.pass) { if (own) pass(p, dx, dy); else if (p.tackleCd <= 0) { slide(p, dx, dy); return; } }
     else if (h.jump) { jump(p, dx, dy); return; }
     if (p.state === 'run') go(p, dx, dy, pspd(p), true);
@@ -1577,7 +1636,7 @@ function mount(host, opts) {
     const cur = T.ctrl;
     if (b.owner && b.owner.T === T && b.owner.role === 'f') T.ctrl = b.owner;
     else if (b.passTo && b.passTo.T === T && !b.owner) T.ctrl = b.passTo;
-    else if (!cur || !['slide', 'jump', 'kick'].includes(cur.state)) {
+    else if (!cur || !['slide', 'jump', 'kick', 'grab'].includes(cur.state)) {
       let best = null, bd = 1e9;
       for (const q of st.players) if (q.T === T && q.role === 'f' && q.state !== 'down') { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; best = q; } }
       const cd = cur && cur.state !== 'down' ? Math.hypot(cur.x - b.x, cur.y - b.y) : 1e9;
@@ -1610,6 +1669,20 @@ function mount(host, opts) {
       case 'getup': if (--p.t <= 0) { p.state = 'run'; p.inv = p.inv || 30; } break;
       case 'slide': p.x += p.vx; p.y += p.vy; p.vx *= .93; p.vy *= .93; if (p.t % 4 === 0) dust(p.x - p.face * 4, p.y); slideHits(p); if (--p.t <= 0) { p.state = 'getup'; p.t = 10; } break;
       case 'kick': if (--p.t <= 0) p.state = 'run'; break;
+      case 'grab': {
+        const q = p.foe;
+        // someone else flattened the victim (or us): let go
+        if (!q || q.state !== 'grabbed' || q.foe !== p) { Object.assign(p, { state: 'run', foe: null, punch: 0, tackleCd: 40 }); break; }
+        p.mv = 0; p.x = q.x - p.face * 12; p.y = q.y; if (p.punch > 0) p.punch--;
+        if (++p.t % 12 === 10 && p.t < BRAWL_T - 4) brawlHit(p, q);
+        if (p.t >= BRAWL_T) brawlEnd(p, q);
+        break;
+      }
+      case 'grabbed': {
+        const a = p.foe; p.mv = 0; if (p.hitT > 0) p.hitT--;
+        if (!a || a.state !== 'grab' || a.foe !== p) Object.assign(p, { state: 'run', foe: null, hitT: 0 });
+        break;
+      }
       case 'cheer': case 'sad': case 'stand': p.state = 'run'; break;
     }
     if (p.state === 'jump') { const h = T.human >= 0 && p === T.ctrl ? held[T.human] : null; if (h) doHuman(p, h); airTouch(p, h); }
